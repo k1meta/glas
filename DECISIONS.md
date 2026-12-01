@@ -90,3 +90,40 @@ A running log. Each entry: the decision, the alternatives, and why.
 
 ### Logging context via `contextvars`
 - A middleware sets `request_id` (from a safe `X-Request-ID` or a new one, echoed back); session routes set `session_id`; a logging filter stamps both on every line. No dependency.
+
+## 2026-12-01 — Phase 2: voice turns
+
+### Cloud STT: ElevenLabs Scribe (`scribe_v3`), not OpenAI
+- **Alternatives:** OpenAI transcription models (the brief's default); both.
+- **Why:** Emin already pays for ElevenLabs, so one key covers STT and TTS and there is no second vendor to fund. Scribe lists Bosnian (`bos`), and its `language_code` accepts ISO-639-1, so `bs` works for both Scribe and Whisper. The OpenAI adapter can still be added if the eval needs a second cloud STT.
+- Consequence: no OpenAI TTS fallback. With one TTS vendor, a "fallback" would only add code; `TTS_PROVIDER=fake` covers offline work.
+
+### TTS model: `eleven_flash_v2_5` with `language_code=hr`
+- **Alternatives:** `eleven_v3` (lists Bosnian, no latency figure, built for expressiveness); `eleven_multilingual_v2` (no Bosnian, slower, rejects `language_code`); `eleven_v4*` (docs only mention the Text to Dialogue API).
+- **Why:** Flash v2.5 has ~100 ms model latency, and latency is what a caller feels. It lists Croatian but not Bosnian; spoken ijekavica Latin is close enough that `hr` is the right pronunciation hint. Model and language are env vars, so switching to `eleven_v3` + `bs` is a config change; the Phase 5 eval can compare them.
+
+### TTS yields raw PCM16, not MP3
+- **Why:** the Phase 3 browser demo plays raw samples with Web Audio, and the Phase 5 eval feeds TTS output back through noise → STT. Both need samples, not a compressed stream. `output_format=pcm_16000` matches the rest of the pipeline. The REST endpoint wraps it in a WAV. Network chunks can split a 2-byte sample, so the adapter carries an odd byte over to the next chunk.
+
+### ElevenLabs over plain httpx, not the SDK
+- **Why:** two endpoints. httpx is already installed (Anthropic's SDK uses it), and the retry/timeout logic stays visible in ~40 lines. One `AsyncClient` per provider keeps the TLS connection alive between turns. One retry after 0.5 s on 429/5xx/connection errors; 4xx is not retried. TTS only retries before the first byte, because audio already sent can't be taken back.
+
+### faster-whisper in an optional uv group
+- **Alternatives:** a main dependency.
+- **Why:** it pulls in CTranslate2 and onnxruntime and downloads a model on first use. The API image and CI don't need it; the eval machine runs `uv sync --group local`. The registry checks `find_spec("faster_whisper")` and returns 503 instead of crashing if it's missing. The model loads lazily (under a lock) and runs in `asyncio.to_thread`, so the event loop isn't blocked for the seconds a CPU transcription takes. Verified: 1.2.1 installs and runs on Windows / Python 3.12.
+
+### Uploads: WAV only, decoded with stdlib `wave`
+- **Alternatives:** accept any format via ffmpeg / pydub.
+- **Why:** no system dependency in the image. 16-bit PCM WAV at any sample rate is accepted; stereo is averaged and everything is resampled to 16 kHz with `scipy.signal.resample_poly` (polyphase, with an anti-aliasing filter). Limits: 10 MB (413) and 60 s (422), since one upload is one caller turn. Phone recordings for the eval are converted by a script in Phase 5.
+
+### The voice pipeline is a function, not part of the endpoint
+- `app/agent/voice.py:run_voice_turn` runs noise → STT → agent → normalize → TTS and times each stage. The endpoint only does HTTP: parsing, limits, status codes. The WebSocket (Phase 3) and the latency benchmark (Phase 5) call the same function.
+- `first_audio_ms` (end of caller audio to first reply audio byte) is the number a caller feels; `total_ms` includes the rest of the TTS stream.
+- An empty transcript gets a canned "please repeat" without calling the LLM or touching history.
+
+### Spoken-text normalization is a safety net
+- The prompt already asks for spoken numbers. `speak()` handles what slips through: times, ISO and numeric dates, "15. decembra", prices in KM (with marka/marke/maraka), `OSM-` references spelled with Bosnian letter names, phone numbers digit by digit, and leftover integers. It's applied only to the TTS input; the API returns the original text.
+- Known ceiling: masculine cardinals and genitive ordinals only. Gender and case agreement get added if TTS output sounds wrong in testing.
+
+### One error-mapping helper for all providers
+- `provider_errors()` turns `ProviderTimeout` into 504 and `ProviderError` into 502 for both `/messages` and `/turns`. A provider that isn't configured is 503, checked per request through dependencies, so the app still starts without keys.
