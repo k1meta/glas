@@ -10,6 +10,8 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
 FROM python:3.12-slim
 RUN useradd --create-home --uid 1000 glas
 WORKDIR /app
+# The SQLite file lives here; the non-root user must be able to write it.
+RUN mkdir /app/data && chown glas:glas /app/data
 COPY --from=builder /app/.venv /app/.venv
 COPY app ./app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
