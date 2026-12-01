@@ -1,13 +1,18 @@
+import base64
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
 
+from app.agent.voice import NOT_HEARD_TEXT
+from app.audio import float_to_pcm16, pcm_to_wav, wav_to_pcm
 from app.config import Settings
 from app.main import create_app
-from app.providers.base import LLMResponse, ProviderError, ProviderTimeout, ToolCall
+from app.providers.base import LLMResponse, ProviderError, ProviderTimeout, ToolCall, Transcript
+from app.providers.fake_audio import FakeSTT, FakeTTS
 from app.providers.llm.fake import FakeLLM
 
 BOOK_ARGS = {
@@ -116,6 +121,82 @@ async def test_provider_errors_map_to_status(
     assert (
         await client.post(f"/v1/sessions/{sid}/messages", json={"text": "x"})
     ).status_code == code
+
+
+def wav(seconds: float = 0.5, sr: int = 44_100) -> bytes:
+    return pcm_to_wav(float_to_pcm16(np.zeros(int(sr * seconds), np.float32)), sr)
+
+
+async def post_audio(c: AsyncClient, sid: str, data: bytes) -> Response:
+    return await c.post(f"/v1/sessions/{sid}/turns", files={"audio": ("a.wav", data, "audio/wav")})
+
+
+async def test_voice_booking_lands_in_db(client: AsyncClient) -> None:
+    app = app_of(client)
+    app.state.stt = FakeSTT(["Da, potvrđujem."])
+    app.state.tts = tts = FakeTTS()
+    app.state.llm = FakeLLM(
+        [
+            LLMResponse(tool_calls=[ToolCall(id="c1", name="book_appointment", args=BOOK_ARGS)]),
+            LLMResponse(text="Rezervisano u 10:00, broj je OSM-7K3P."),
+        ]
+    )
+    sid = await start(client)
+
+    resp = await post_audio(client, sid, wav())
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["transcript"] == "Da, potvrđujem."
+    assert body["reply"] == "Rezervisano u 10:00, broj je OSM-7K3P."  # original text
+    assert tts.spoken == ["Rezervisano u deset, broj je o es em, sedam ka tri pe."]  # normalized
+    ref = body["tool_calls"][0]["result"]["booking_ref"]
+    assert (await app.state.db.get_by_ref(ref))["status"] == "booked"
+    audio, sr = wav_to_pcm(base64.b64decode(body["audio_wav_base64"]))
+    assert sr == 16_000 and audio.size > 0
+    assert body["timings"]["total_ms"] >= body["timings"]["first_audio_ms"] > 0
+
+    detail = (await client.get(f"/v1/sessions/{sid}")).json()
+    assert len(detail["timings"]) == 1
+
+
+async def test_empty_transcript_skips_llm(client: AsyncClient) -> None:
+    app = app_of(client)
+    app.state.stt = FakeSTT([""])
+    app.state.tts = FakeTTS()
+    app.state.llm = llm = FakeLLM()
+    sid = await start(client)
+
+    body = (await post_audio(client, sid, wav())).json()
+
+    assert body["reply"] == NOT_HEARD_TEXT and body["transcript"] == ""
+    assert llm.calls == []
+
+
+@pytest.mark.parametrize(
+    ("data", "code"),
+    [(b"not a wav", 422), (wav(0), 422), (wav(61, 8000), 422), (b"\0" * (10 * 2**20 + 1), 413)],
+)
+async def test_bad_upload(client: AsyncClient, data: bytes, code: int) -> None:
+    app_of(client).state.stt = FakeSTT()
+    app_of(client).state.tts = FakeTTS()
+    sid = await start(client)
+    assert (await post_audio(client, sid, data)).status_code == code
+
+
+async def test_voice_provider_errors(client: AsyncClient) -> None:
+    class BrokenSTT:
+        name = "broken"
+
+        async def transcribe(self, *args: object) -> Transcript:
+            raise ProviderTimeout("x")
+
+    app = app_of(client)
+    app.state.tts = FakeTTS()
+    sid = await start(client)
+    assert (await post_audio(client, sid, wav())).status_code == 503  # STT not configured
+    app.state.stt = BrokenSTT()
+    assert (await post_audio(client, sid, wav())).status_code == 504
 
 
 async def test_api_key_enforced_when_set(tmp_path: Path) -> None:

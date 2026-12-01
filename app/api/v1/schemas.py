@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.agent.loop import ToolCallRecord
+from app.agent.loop import Timings, ToolCallRecord
 
 
 class SessionCreated(BaseModel):
@@ -22,6 +22,16 @@ class MessageOut(BaseModel):
     ended: bool = Field(description="True once the call was handed to a human.")
 
 
+class TurnOut(MessageOut):
+    transcript: str = Field(
+        description="What speech-to-text heard.", examples=["Trebam termin za pregled u utorak."]
+    )
+    timings: Timings
+    audio_wav_base64: str = Field(
+        description="The spoken reply as a base64-encoded 16-bit mono WAV."
+    )
+
+
 class TranscriptLine(BaseModel):
     role: Literal["user", "assistant"]
     text: str
@@ -35,3 +45,4 @@ class SessionDetail(BaseModel):
     facts: dict[str, str] = Field(description="Confirmed facts collected from tool results.")
     transcript: list[TranscriptLine]
     tool_calls: list[ToolCallRecord]
+    timings: list[Timings] = Field(description="Per-stage timings of each voice turn.")

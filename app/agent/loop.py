@@ -41,6 +41,19 @@ class TurnResult(BaseModel):
     ended: bool
 
 
+class Timings(BaseModel):
+    """Per-stage wall time of one voice turn, in milliseconds."""
+
+    noise_ms: float
+    stt_ms: float
+    agent_ms: float  # LLM calls plus tool runs
+    tts_first_byte_ms: float
+    tts_ms: float
+    # End of caller audio to first reply audio: what the caller actually waits.
+    first_audio_ms: float
+    total_ms: float
+
+
 @dataclass
 class Session:
     id: str
@@ -49,6 +62,7 @@ class Session:
     messages: list[Message] = field(default_factory=list)
     facts: dict[str, str] = field(default_factory=dict)
     tool_log: list[ToolCallRecord] = field(default_factory=list)
+    timings: list[Timings] = field(default_factory=list)  # one per voice turn
     ended: bool = False
     handoff: str | None = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
