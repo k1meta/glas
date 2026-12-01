@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 eval/results/
+
+# Local-only notes; README is the only published markdown.
+*.md
+!README.md
