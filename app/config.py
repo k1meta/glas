@@ -28,6 +28,26 @@ class Settings(BaseSettings):
     llm_effort: str = "low"
     llm_timeout_s: float = 30.0
 
+    elevenlabs_api_key: SecretStr | None = None
+    audio_timeout_s: float = 30.0
+
+    # elevenlabs (Scribe, cloud) | faster_whisper (local, `uv sync --group local`) | fake
+    stt_provider: str = "elevenlabs"
+    stt_model: str = "scribe_v3"
+    stt_language: str = "bs"
+    whisper_model_size: str = "small"
+
+    # elevenlabs | fake
+    tts_provider: str = "elevenlabs"
+    # Flash v2.5: ~100 ms model latency. It lists Croatian but not Bosnian; spoken ijekavica
+    # is nearly identical, hence language "hr". eleven_v3 lists Bosnian but is slower.
+    tts_model: str = "eleven_flash_v2_5"
+    tts_language: str = "hr"
+    tts_voice_id: str | None = None
+
+    # passthrough (more methods in Phase 4)
+    noise_provider: str = "passthrough"
+
 
 @lru_cache
 def get_settings() -> Settings:

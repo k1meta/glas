@@ -12,7 +12,7 @@ from app import log as logctx
 from app.api.v1 import sessions
 from app.config import Settings, get_settings
 from app.db import Database
-from app.providers.registry import build_llm
+from app.providers.registry import build_llm, build_noise, build_stt, build_tts
 
 log = logging.getLogger("glas")
 
@@ -32,14 +32,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.db = Database(settings.db_path)
     await app.state.db.init()
     app.state.llm = build_llm(settings)
+    app.state.stt = build_stt(settings)
+    app.state.tts = build_tts(settings)
+    app.state.noise = build_noise(settings)
     log.info(
-        "startup env=%s version=%s llm=%s auth=%s",
+        "startup env=%s version=%s llm=%s stt=%s tts=%s noise=%s auth=%s",
         settings.app_env,
         app.version,
         settings.llm_provider,
+        settings.stt_provider,
+        settings.tts_provider,
+        settings.noise_provider,
         "on" if settings.api_key else "off",
     )
     yield
+    # Providers holding an HTTP connection pool close it here.
+    for provider in (app.state.stt, app.state.tts):
+        if hasattr(provider, "aclose"):
+            await provider.aclose()
     log.info("shutdown")
 
 
