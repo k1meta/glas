@@ -51,7 +51,7 @@ class AnthropicLLM:
         self, system: str, messages: list[Message], tools: list[ToolSpec]
     ) -> LLMResponse:
         try:
-            # No `thinking` param: current models default to adaptive thinking; effort controls depth.
+            # No `thinking` param: current models default to adaptive; effort controls depth.
             # No forced tool_choice: current models reject it, and the prompt steers tool use.
             resp = await self.client.beta.messages.create(
                 model=self.model,
