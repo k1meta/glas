@@ -3,6 +3,7 @@
 Hand-written on purpose (no framework): the whole control flow fits on one screen.
 """
 
+import asyncio
 import json
 import logging
 import uuid
@@ -50,6 +51,7 @@ class Session:
     tool_log: list[ToolCallRecord] = field(default_factory=list)
     ended: bool = False
     handoff: str | None = None
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
 
 async def new_session(db: Database, now: datetime | None = None) -> Session:
