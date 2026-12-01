@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "Bosnian-language voice AI receptionist with a measured evaluation"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic>=2.16.0",
     "fastapi>=0.165.0",
     "pydantic-settings>=2.16.3",
+    "tzdata>=2026.6",
     "uvicorn[standard]>=0.55.0",
 ]
 
