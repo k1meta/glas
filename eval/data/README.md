@@ -1,0 +1,32 @@
+# Bosnian test set: recording guide
+
+`prompts_bs.txt` holds 150 realistic caller utterances for a dental clinic, one per line as
+`id|text`. They cover dates, times, names with č/ć/š/ž/đ, phone numbers read digit by digit,
+booking references, service names, hesitations, corrections, and natural code-switching.
+
+## How to record
+
+1. Read each line naturally, the way you would say it on a phone call. Don't over-enunciate.
+   Hesitations like "ovaj" and "hm" are part of the text: say them.
+2. Record on a phone (any recorder app is fine). Different phones per speaker are a plus.
+3. Name each file `<speaker>_<id>.<ext>`, for example `emin_p001.m4a`.
+   Speaker ids are short and lowercase (`emin`, `s2`, `s3`, ...).
+4. Put files under `eval/data/audio/<speaker>/`. Phone formats (m4a, mp3, ...) are converted
+   to 16 kHz mono WAV by an eval script in Phase 5. If your recorder can save 16 kHz mono WAV,
+   even better.
+5. Add one row per file to `manifest.csv`:
+
+   ```
+   path,reference,speaker_id,device
+   audio/emin/emin_p001.wav,"Dobar dan, htio bih zakazati pregled.",emin,Samsung A54
+   ```
+
+   `reference` is the line's text exactly as in `prompts_bs.txt`. If a speaker says
+   something different (a slip, a different word), edit `reference` to what was actually said.
+
+## Consent
+
+Every speaker must agree to the recording being used for this evaluation. Audio is committed
+to the public repo **only** for speakers who also agreed to publication. For everyone else,
+keep the audio local (add it to `.git/info/exclude`) and commit only the manifest rows and
+the results.

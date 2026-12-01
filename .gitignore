@@ -5,7 +5,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 eval/results/
-data/
+/data/
 
 # Local-only notes; README and DECISIONS are the published markdown.
 *.md

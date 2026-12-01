@@ -1,0 +1,150 @@
+p001|Dobar dan, htio bih zakazati pregled.
+p002|Dobar dan, trebala bih termin za čišćenje kamenca.
+p003|Imate li slobodan termin u utorak ujutro?
+p004|Može li sutra poslije podne, oko tri?
+p005|Treba mi plomba, boli me zub već par dana.
+p006|Zanima me koliko košta izbjeljivanje zuba.
+p007|Htjela bih upisati dijete na pregled, ima sedam godina.
+p008|Može li u srijedu, petnaestog decembra, u deset i trideset?
+p009|Da li radite subotom?
+p010|Do kada radite petkom?
+p011|Moram izvaditi zub, kad je prvi slobodan termin?
+p012|Može li neki termin sljedeće sedmice, bilo koji dan poslije četiri?
+p013|Ujutro mi najviše odgovara, negdje oko devet.
+p014|Imate li nešto u ponedjeljak, dvadeset prvog decembra?
+p015|A u četvrtak u osam i petnaest?
+p016|Je li slobodno u četrnaest sati?
+p017|Može u petak u jedanaest.
+p018|Treba mi termin prije Nove godine.
+p019|Može li početkom januara, recimo četvrtog ili petog?
+p020|Želim zakazati čišćenje kamenca i pregled zajedno.
+p021|Moje ime je Amra Hodžić.
+p022|Zovem se Đorđe Petrović.
+p023|Ja sam Emir Ćatić, Ć kao Ćevapi.
+p024|Ime mi je Lejla Šehić.
+p025|Selma Begović, sa B.
+p026|Ja sam Mirza Džaferović.
+p027|Zovem se Ivana Kovačević.
+p028|Termin je za moju mamu, Fatima Mujčić.
+p029|Ime je Haris Čolaković.
+p030|Zovem se Nermina Žunić.
+p031|Ja sam Tarik Hadžiahmetović.
+p032|Zovem se Dženana Smajlović.
+p033|Moje ime je Senad Kurtović.
+p034|Ana-Marija Jurić, sa crticom.
+p035|Ime mi je Adnan Bećirović.
+p036|Zovem se Merima Ćosić, ali s mekim ć na početku.
+p037|Ja sam Dino Ljubović.
+p038|Moj broj je nula šest jedan, jedan dva tri, četiri pet šest.
+p039|Broj telefona je nula šest dva, tri četiri pet, šest sedam osam.
+p040|Nula šest pet, devet osam sedam, šest pet četiri.
+p041|Možete me dobiti na nula šest tri, dvjesta dvanaest, trista četrdeset pet.
+p042|Plus tri osam sedam, šest jedan, pet pet pet, nula nula nula.
+p043|Broj mi je nula šest jedan, osam osam osam, dva dva dva.
+p044|Nula šest šest, jedan nula jedan, nula jedan nula.
+p045|Zapišite nula šest dva, četiri četiri, sedam, devet devet nula.
+p046|Nula tri tri, dvjesta, trideset, četrdeset.
+p047|Moj mobitel je nula šest jedan, pet šest sedam, osam devet nula.
+p048|Htio bih otkazati termin.
+p049|Moram pomjeriti termin, nešto mi je iskrslo.
+p050|Broj rezervacije je O S M, crtica, sedam K tri P.
+p051|Rezervacija O S M dva pet A B.
+p052|Imam termin u četvrtak, možete li ga prebaciti na petak?
+p053|Ne znam broj rezervacije, ali imam vaš SMS.
+p054|Možete li provjeriti termin preko mog broja telefona?
+p055|Otkažite mi molim Vas termin za sutra.
+p056|Možemo li termin pomjeriti za sat vremena kasnije?
+p057|Prebacite me na sljedeću sedmicu, isti dan i isto vrijeme.
+p058|Da, potvrđujem.
+p059|Ne, to nije dobro, može li ranije?
+p060|Tačno tako.
+p061|Ne, broj je pogrešan, ponoviću.
+p062|Jeste, to je to.
+p063|Hm, čekajte malo, da pogledam kalendar.
+p064|Ovaj, ne znam tačno, možda utorak, ili srijeda.
+p065|Ma, u stvari, bolje u petak.
+p066|E, izvinite, predomislila sam se, može li ipak u ponedjeljak?
+p067|Aha, dobro, a koliko traje pregled?
+p068|Joj, zaboravio sam, kad sam ono imao termin?
+p069|Pa, ne znam, šta vi preporučujete?
+p070|Ovaj, mogu li doći s djetetom?
+p071|Okej, super, hvala.
+p072|Može neki slot u utorak?
+p073|Treba mi check-up, samo rutinski.
+p074|Sorry, nisam Vas čuo, možete ponoviti?
+p075|Pošaljite mi potvrdu na WhatsApp.
+p076|Može potvrda SMS-om.
+p077|Je li moguće platiti karticom?
+p078|Imate li parking ispred ordinacije?
+p079|Koja je tačna adresa?
+p080|Gdje se nalazite, kod Marijin Dvora?
+p081|Koliko košta plomba?
+p082|Koliko košta pregled za djecu?
+p083|Je li vađenje zuba bolno?
+p084|Da li primate zdravstveno osiguranje?
+p085|Koliko traje izbjeljivanje?
+p086|Je li cijena osamdeset maraka za plombu?
+p087|Ima li popusta za studente?
+p088|Mogu li razgovarati s doktorom?
+p089|Želim razgovarati s osobom, ne s robotom.
+p090|Imam jako jake bolove i natečen sam, šta da radim?
+p091|Pao mi je zub, hitno je.
+p092|Krvari mi desni već dva dana.
+p093|Zovem iz Zenice, mogu li doći danas?
+p094|Radite li danas do šesnaest?
+p095|U koliko sati otvarate ujutro?
+p096|Možete li mi reći slobodne termine za četvrtak?
+p097|Hoću najraniji mogući termin.
+p098|Trebaju mi dva termina, za mene i za supruga.
+p099|Termin je za mog sina, Kenan Mehmedović, ima deset godina.
+p100|Može li u subotu u dvanaest?
+p101|U subotu do koliko radite?
+p102|Je li slobodno sedamnaestog decembra u devet?
+p103|Dvadeset drugog decembra, može li?
+p104|Trideset prvog decembra ne radite, je li tako?
+p105|Drugog januara u osam?
+p106|Može li za dvije sedmice?
+p107|Prekosutra u pola deset?
+p108|Danas poslije podne, ako ima išta slobodno.
+p109|Može u petnaest i trideset.
+p110|U deset do dvanaest?
+p111|Između devet i jedanaest, kad god je slobodno.
+p112|Može od trinaest pa nadalje.
+p113|Što prije, molim Vas.
+p114|Treba mi termin hitno, sutra ujutro ako može.
+p115|Imam rezervaciju O S M, četiri M, devet T.
+p116|Moj broj rezervacije je O S M šest R dva Z.
+p117|Otkazujem termin, broj je nula šest jedan, četiri četiri četiri, tri tri tri.
+p118|Pomjerite me na dvadeset treći u četrnaest.
+p119|Može li isti termin ali u srijedu?
+p120|Ostavite kako je, ništa ne mijenjajte.
+p121|Ipak ne želim otkazati.
+p122|Hvala Vam puno, prijatno.
+p123|Doviđenja.
+p124|Halo, čujete li me?
+p125|Halo, je li to ordinacija Osmijeh?
+p126|Dobro jutro, zovem zbog termina.
+p127|Zdravo, imam pitanje u vezi cijena.
+p128|Selam alejkum, htio bih se naručiti.
+p129|Pozdrav, trebam Vašu pomoć oko termina.
+p130|Može li Hasan Đulić u ponedjeljak u devet?
+p131|Zakažite Jasmina Čaušević za čišćenje kamenca.
+p132|Za pregled, Zlatan Šabanović, nula šest jedan, dva dva tri, četiri četiri pet.
+p133|Muamer Ćehajić, plomba, četvrtak u jedanaest.
+p134|Ime Sanela Žigić, broj nula šest dva, sedam sedam sedam, jedan dva tri.
+p135|Kad imate prvi slobodan termin za izbjeljivanje?
+p136|Je li izbjeljivanje dvjesta pedeset maraka?
+p137|Šta ako zakasnim deset minuta?
+p138|Mogu li doći petnaest minuta ranije?
+p139|Imam strah od zubara, je li to problem?
+p140|Moja kćerka ima četiri godine, može li na dječiji pregled?
+p141|Trebam potvrdu za posao da sam bio kod zubara.
+p142|Pošaljite mi SMS na broj nula šest pet, jedan jedan jedan, dva dva dva.
+p143|Nisam dobio poruku, možete li ponovo poslati?
+p144|Izvinite, kako ste rekli, u koliko sati?
+p145|Ponovite molim Vas datum.
+p146|Nije srijeda, rekao sam četvrtak.
+p147|Ne Ćatić, nego Čatić, sa tvrdim č.
+p148|Ne Kovačević, Kovačić.
+p149|Šest jedan, ne šest dva.
+p150|Okej, dogovoreno, vidimo se u utorak.
