@@ -47,6 +47,10 @@ A running log. Each entry: the decision, the alternatives, and why.
 - Opus 5.5 specifics: thinking can't be disabled (effort controls it), forced `tool_choice` is rejected (the prompt steers tool use), and server-side `fallbacks="default"` is on so a safety-classifier decline retries on a fallback model in the same call. A final refusal becomes a polite Bosnian canned reply.
 - The SDK does the timeout (30 s) and one retry with backoff (`max_retries=1`). Timeouts map to 504, other upstream failures to 502, a missing key to 503 (the app still starts, so CI's docker smoke test needs no secrets).
 
+### Default model switched to `claude-haiku-5-5`
+- **Alternatives:** keep Opus 5.5 ($4/$20 per MTok); Sonnet 5.5 ($2/$10).
+- **Why:** Haiku 5.5 is $0.10/$0.50 per MTok, about 40x cheaper than Opus, and the fastest, which matters for spoken replies. API usage is billed separately from a Claude subscription, so cost per call counts. If the Phase 5 agent eval shows booking mistakes, step up to Sonnet by changing `LLM_MODEL`. The same request code works for all three; Haiku 5.5 has no server-side fallback, so `fallbacks="default"` makes it run alone.
+
 ### Raw provider blocks are replayed verbatim
 - **Alternatives:** store only text and tool calls, rebuild the request from them.
 - **Why:** Claude's thinking blocks are signed against the whole conversation before them. Rebuilding or editing history makes the API reject (or drop) them. `Message.provider_blocks` keeps the response exactly as received.

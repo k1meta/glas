@@ -22,7 +22,8 @@ class Settings(BaseSettings):
     # pydantic-settings reads .env but doesn't export it to os.environ,
     # so the key is passed to the SDK explicitly instead of relying on its env lookup.
     anthropic_api_key: SecretStr | None = None
-    llm_model: str = "claude-opus-5-5"
+    # Cheapest and fastest Claude; the Phase 5 eval decides if Sonnet is worth the extra cost.
+    llm_model: str = "claude-haiku-5-5"
     # Spoken replies: latency matters more than deep reasoning. Raise if the eval shows errors.
     llm_effort: str = "low"
     llm_timeout_s: float = 30.0

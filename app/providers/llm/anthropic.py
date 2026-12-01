@@ -51,8 +51,8 @@ class AnthropicLLM:
         self, system: str, messages: list[Message], tools: list[ToolSpec]
     ) -> LLMResponse:
         try:
-            # No `thinking` param: on Opus 5.5 thinking is always adaptive; effort controls depth.
-            # No forced tool_choice: Opus 5.5 rejects it, and the prompt steers tool use anyway.
+            # No `thinking` param: current models default to adaptive thinking; effort controls depth.
+            # No forced tool_choice: current models reject it, and the prompt steers tool use.
             resp = await self.client.beta.messages.create(
                 model=self.model,
                 max_tokens=16000,
@@ -64,6 +64,7 @@ class AnthropicLLM:
                 ],
                 output_config={"effort": self.effort},
                 # If a safety classifier declines, the API retries on a fallback model in-call.
+                # Models without fallback support (e.g. Haiku 5.5) just run alone.
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
