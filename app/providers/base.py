@@ -1,8 +1,10 @@
 """Provider interfaces. Protocols (not base classes) so the eval can swap implementations
-without inheritance. STT/TTS/noise interfaces arrive with the phases that use them."""
+without inheritance."""
 
+from collections.abc import AsyncIterator
 from typing import Any, Literal, Protocol
 
+import numpy as np
 from pydantic import BaseModel
 
 
@@ -54,3 +56,34 @@ class LLM(Protocol):
     async def complete(
         self, system: str, messages: list[Message], tools: list[ToolSpec]
     ) -> LLMResponse: ...
+
+
+# Audio inside the app is float32 mono in [-1, 1] at 16 kHz (see app/audio.py).
+
+
+class Transcript(BaseModel):
+    text: str
+    language: str | None = None  # what the provider detected or was told
+
+
+class NoiseSuppressor(Protocol):
+    name: str
+
+    async def process(self, pcm: np.ndarray, sample_rate: int) -> np.ndarray: ...
+
+
+class SpeechToText(Protocol):
+    name: str
+
+    async def transcribe(
+        self, pcm: np.ndarray, sample_rate: int, language: str = "bs"
+    ) -> Transcript: ...
+
+
+class TextToSpeech(Protocol):
+    name: str
+    sample_rate: int  # of the PCM it yields
+
+    # Yields raw PCM16 little-endian mono chunks as they arrive. Raw PCM, not MP3: the
+    # browser demo plays it with Web Audio and the eval feeds it back into STT.
+    def synthesize(self, text: str) -> AsyncIterator[bytes]: ...
