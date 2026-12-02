@@ -4,13 +4,16 @@ becomes None, so the app still starts without secrets and the endpoint returns 5
 import logging
 from importlib.util import find_spec
 
-from app.config import Settings
+from app.config import NoiseName, Settings
 from app.providers.base import LLM, NoiseSuppressor, SpeechToText, TextToSpeech
 from app.providers.elevenlabs import ElevenLabsSTT, ElevenLabsTTS
 from app.providers.fake_audio import FakeSTT, FakeTTS
 from app.providers.llm.anthropic import AnthropicLLM
 from app.providers.llm.fake import FakeLLM
+from app.providers.noise.deepfilternet import DeepFilterNet
 from app.providers.noise.passthrough import Passthrough
+from app.providers.noise.rnnoise import RNNoise
+from app.providers.noise.spectral import Spectral
 from app.providers.stt.faster_whisper import FasterWhisperSTT
 
 log = logging.getLogger(__name__)
@@ -72,8 +75,16 @@ def build_tts(settings: Settings) -> TextToSpeech | None:
     raise ValueError(f"unknown TTS_PROVIDER={settings.tts_provider!r}")
 
 
+# Name -> class. Suppressors need no key and build their models per call, so creating one
+# is free: the per-request override can build any of them on demand.
+NOISE: dict[NoiseName, type[NoiseSuppressor]] = {
+    "passthrough": Passthrough,
+    "spectral": Spectral,
+    "rnnoise": RNNoise,
+    "deepfilternet": DeepFilterNet,
+}
+
+
 def build_noise(settings: Settings) -> NoiseSuppressor:
-    match settings.noise_provider:
-        case "passthrough":
-            return Passthrough()
-    raise ValueError(f"unknown NOISE_PROVIDER={settings.noise_provider!r}")
+    # Settings already rejected unknown names (NoiseName is a Literal).
+    return NOISE[settings.noise_provider]()

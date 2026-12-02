@@ -1,12 +1,29 @@
+from typing import get_args
+
 import numpy as np
 import pytest
+from pydantic import ValidationError
 from scipy.signal import lfilter
 
 from app.audio import SAMPLE_RATE
+from app.config import NoiseName, Settings
 from app.providers.base import NoiseSuppressor
 from app.providers.noise.deepfilternet import DeepFilterNet
 from app.providers.noise.rnnoise import RNNoise
 from app.providers.noise.spectral import Spectral
+from app.providers.registry import NOISE, build_noise
+
+
+def test_registry_covers_every_config_name() -> None:
+    assert set(NOISE) == set(get_args(NoiseName))
+    for name in NOISE:
+        settings = Settings(_env_file=None, noise_provider=name)  # type: ignore[call-arg]
+        assert build_noise(settings).name == name
+
+
+def test_unknown_noise_provider_fails_at_startup() -> None:
+    with pytest.raises(ValidationError, match="noise_provider"):
+        Settings(_env_file=None, noise_provider="rnnose")  # type: ignore[call-arg]
 
 
 def vowel(seconds: float) -> np.ndarray:

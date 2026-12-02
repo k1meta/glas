@@ -1,7 +1,12 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Noise suppression methods (app/providers/noise/). A Literal, so a typo in NOISE_PROVIDER
+# fails at startup and the API can offer the same names as an enum.
+NoiseName = Literal["passthrough", "spectral", "rnnoise", "deepfilternet"]
 
 
 class Settings(BaseSettings):
@@ -51,8 +56,9 @@ class Settings(BaseSettings):
     # Speech needed to start a turn (and to barge in); higher ignores coughs and echo.
     vad_start_ms: int = 240
 
-    # passthrough (more methods in Phase 4)
-    noise_provider: str = "passthrough"
+    # Runs before STT. Passthrough is the baseline until the Phase 5 eval shows a method
+    # that actually lowers WER.
+    noise_provider: NoiseName = "passthrough"
 
 
 @lru_cache

@@ -212,3 +212,7 @@ A running log. Each entry: the decision, the alternatives, and why.
 ### Test: synthetic speech, not a sine
 - `tests/test_noise.py` builds a crude vowel (a 120 Hz pulse train through three formant filters, gated into syllables), adds white noise at 0 dB SNR and checks that each method returns the same shape and dtype and raises SNR by more than 1 dB. Speech-trained models treat a plain sine as noise and remove it. Waveform SNR also fails on a misaligned output, so the test covers delay compensation too (RNNoise without it scores -1.9 dB).
 - Pre-check on Emin's p008 recording + white noise: at 0 dB input, spectral 3.1 dB, RNNoise 9.0 dB, DeepFilterNet 10.1 dB. At 10 dB input, spectral gating came out at 4.2 dB: *worse* than its input. It removes noise but also distorts the speech. Whether that costs WER is a Phase 5 question.
+
+### `NOISE_PROVIDER` is a `Literal`; the registry maps names to classes
+- `NoiseName` in `app/config.py` lists the four methods, so pydantic rejects a typo like `NOISE_PROVIDER=RNNoise` at startup with the valid names in the message. The same type will give the per-request override an enum in `/docs`.
+- `registry.NOISE` maps each name to its class, and a test checks that the dict and the `Literal` agree. Unlike the STT and TTS providers, a suppressor needs no key and loads its model per call, so building one is free and the override can create any of them on demand.
