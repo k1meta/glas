@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app import __version__
 from app import log as logctx
-from app.api.v1 import sessions
+from app.api.v1 import sessions, stream
 from app.config import Settings, get_settings
 from app.db import Database
 from app.providers.registry import build_llm, build_noise, build_stt, build_tts
@@ -91,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HealthResponse(status="ok", version=app.version)
 
     app.include_router(sessions.router)
+    app.include_router(stream.router)
     return app
 
 
