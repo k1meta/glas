@@ -32,6 +32,11 @@ class FasterWhisperSTT:
                 self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
             return self._model
 
+    async def warm_up(self) -> None:
+        # Called at startup: the first load downloads the model (~100 s for `small`), and
+        # a caller shouldn't wait for that.
+        await asyncio.to_thread(self._get_model)
+
     def _transcribe_sync(self, pcm: np.ndarray, language: str) -> Transcript:
         segments, info = self._get_model().transcribe(pcm, language=language)
         # `segments` is a lazy generator: the actual decoding happens in this join.

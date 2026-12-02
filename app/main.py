@@ -1,5 +1,6 @@
 import logging
 import re
+import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -35,6 +36,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.stt = build_stt(settings)
     app.state.tts = build_tts(settings)
     app.state.noise = build_noise(settings)
+    # Local models load before the app serves traffic, not on the first caller.
+    if hasattr(app.state.stt, "warm_up"):
+        t0 = time.perf_counter()
+        await app.state.stt.warm_up()
+        log.info(
+            "stt_warm_up provider=%s ms=%d", app.state.stt.name, (time.perf_counter() - t0) * 1000
+        )
     log.info(
         "startup env=%s version=%s llm=%s stt=%s tts=%s noise=%s auth=%s",
         settings.app_env,
