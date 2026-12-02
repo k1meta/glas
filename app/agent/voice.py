@@ -4,8 +4,12 @@ Kept apart from the HTTP endpoint so the WebSocket stream and the latency benchm
 run the exact same pipeline.
 """
 
+import asyncio
 import logging
+from collections.abc import Awaitable, Callable
+from contextlib import aclosing
 from time import perf_counter
+from typing import Any
 
 import numpy as np
 from pydantic import BaseModel
@@ -22,11 +26,16 @@ log = logging.getLogger(__name__)
 NOT_HEARD_TEXT = "Izvinite, nije se dobro čulo. Možete li ponoviti?"
 
 
+# Live-stream hook: a dict is a JSON event for the client, bytes are reply audio.
+Emit = Callable[[dict[str, Any] | bytes], Awaitable[None]]
+
+
 class VoiceTurnResult(BaseModel):
     transcript: str
     turn: TurnResult
     audio_pcm16: bytes  # mono, at the TTS provider's sample rate
     timings: Timings
+    interrupted: bool = False  # caller barged in; the reply audio was cut short
 
 
 def _ms(since: float) -> float:
@@ -43,7 +52,23 @@ async def run_voice_turn(
     llm: LLM,
     tts: TextToSpeech,
     db: Database,
+    emit: Emit | None = None,
+    interrupt: asyncio.Event | None = None,
 ) -> VoiceTurnResult:
+    """Run one turn. `emit` streams events as each stage finishes (the WebSocket path).
+
+    `interrupt` (barge-in) only stops the speech. The agent always runs to the end:
+    cancelling it between a tool call and its result would leave a history the LLM
+    rejects, and could cut a booking in half.
+    """
+
+    async def send(item: dict[str, Any] | bytes) -> None:
+        if emit is not None:
+            await emit(item)
+
+    def interrupted() -> bool:
+        return interrupt is not None and interrupt.is_set()
+
     start = perf_counter()
 
     t = perf_counter()
@@ -53,6 +78,7 @@ async def run_voice_turn(
     t = perf_counter()
     transcript = (await stt.transcribe(clean, SAMPLE_RATE, language)).text.strip()
     stt_ms = _ms(t)
+    await send({"type": "transcript", "text": transcript})
 
     t = perf_counter()
     if transcript:
@@ -60,16 +86,24 @@ async def run_voice_turn(
     else:
         turn = TurnResult(reply=NOT_HEARD_TEXT, tool_calls=[], ended=session.ended)
     agent_ms = _ms(t)
+    for record in turn.tool_calls:
+        await send({"type": "tool_call", **record.model_dump()})
+    await send({"type": "reply_text", "text": turn.reply})
 
     t = perf_counter()
     chunks: list[bytes] = []
     first_byte_ms = first_audio_ms = 0.0
     spoken = speak(turn.reply)
-    if spoken:  # a provider may reject empty text
-        async for chunk in tts.synthesize(spoken):
-            if not chunks:
-                first_byte_ms, first_audio_ms = _ms(t), _ms(start)
-            chunks.append(chunk)
+    if spoken and not interrupted():  # a provider may reject empty text
+        # aclosing: leaving the loop early closes the provider's HTTP stream right away.
+        async with aclosing(tts.synthesize(spoken)) as stream:
+            async for chunk in stream:
+                if not chunks:
+                    first_byte_ms, first_audio_ms = _ms(t), _ms(start)
+                chunks.append(chunk)
+                await send(chunk)
+                if interrupted():
+                    break
     tts_ms = _ms(t)
 
     timings = Timings(
@@ -82,7 +116,12 @@ async def run_voice_turn(
         total_ms=_ms(start),
     )
     session.timings.append(timings)
-    log.info("turn_timings %s", " ".join(f"{k}={v}" for k, v in timings.model_dump().items()))
+    fields = " ".join(f"{k}={v}" for k, v in timings.model_dump().items())
+    log.info("turn_timings %s interrupted=%s", fields, interrupted())
     return VoiceTurnResult(
-        transcript=transcript, turn=turn, audio_pcm16=b"".join(chunks), timings=timings
+        transcript=transcript,
+        turn=turn,
+        audio_pcm16=b"".join(chunks),
+        timings=timings,
+        interrupted=interrupted(),
     )
