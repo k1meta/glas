@@ -7,5 +7,6 @@ A Bosnian-language voice AI receptionist for a fictional Sarajevo dental clinic,
 ```sh
 cp .env.example .env
 docker compose up --build
-# http://localhost:8000/health  ·  http://localhost:8000/docs
+# http://localhost:8000/demo/  (live voice call; Chrome/Edge, headphones)
+# http://localhost:8000/docs   (API)
 ```

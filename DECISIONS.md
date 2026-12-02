@@ -145,3 +145,45 @@ A running log. Each entry: the decision, the alternatives, and why.
   | `eleven_v3` + `bs` | 0.64 s | 3.47 s |
 
 - **Why:** Emin judged v4 Turbo the most Bosnian-sounding, and it was also first to the first byte, which is what a caller waits for. One run is anecdotal; the Phase 5 latency benchmark will measure it properly.
+
+## 2026-12-02 — Phase 3: real-time streaming + demo
+
+### VAD: `webrtcvad-wheels`, not silero or an energy threshold
+- **Alternatives:** silero VAD is more accurate in noise but needs `onnxruntime` (tens of MB) or torch in the image. A plain energy threshold needs no dependency but triggers on any loud noise, and Phase 4 is about noisy audio.
+- **Why:** webrtcvad is the classic telephony VAD: a small C library with prebuilt wheels (Windows and manylinux cp312, so no compiler in `python:3.12-slim`). The maintained `webrtcvad-wheels` fork imports cleanly on Python 3.12; the original package imports `pkg_resources`. If the Phase 5 eval shows that endpointing fails in noise, silero is the swap.
+
+### Endpointing: ring buffer with a ratio, two knobs
+- `app/audio.py:Endpointer` is the trigger from webrtcvad's own example. A turn starts when 90% of the last `VAD_START_MS` (240 ms) of 30 ms frames are voiced, and ends when 90% of the last `VAD_SILENCE_MS` (700 ms) are unvoiced, or at 60 s. 300 ms of pre-roll keeps the first syllable.
+- A ratio instead of "N silent frames in a row" rides over short pauses inside a sentence. Both windows are settings because they are calibration values: the right silence depends on how people pause. Every millisecond of `VAD_SILENCE_MS` adds directly to the caller's wait.
+
+### Protocol: one WebSocket, JSON events plus binary audio
+- Mic audio goes up and reply audio comes down as raw PCM16 binary frames: no base64 overhead and no codec. Everything else is a JSON text frame with a `type` (`ready`, `speech_start`, `transcript`, `tool_call`, `reply_text`, `audio_end`, `timings`, `error`, `end`); the full list is in `app/api/v1/stream.py`.
+- `run_voice_turn` got an optional `emit` callback instead of a second pipeline, so `/turns`, the WebSocket and the Phase 5 benchmark still run the same code.
+
+### Auth in the first message, not a header or the URL
+- Browsers can't set headers on a WebSocket, and a `?api_key=` query string would land in uvicorn's access log. The client's first frame is `{"type": "start", "api_key": ...}`; a bad key gets an `error` event and close code 1008.
+
+### Barge-in cuts the speech, never the agent
+- The client streams the mic the whole time. When the VAD hears speech during a reply, the server sends `speech_start` (the browser stops playback and drops the rest of that reply's audio) and sets an `asyncio.Event` that stops the TTS stream. `contextlib.aclosing` closes the ElevenLabs HTTP stream immediately.
+- The agent always finishes its turn. Cancelling it between a `tool_use` and its `tool_result` would leave a history Claude rejects, and could interrupt a booking write halfway.
+- Each queued utterance carries its own interrupt event, and a `speech_start` sets the event of the newest one. That way a caller who keeps talking also cuts a reply still being computed, without a later turn clearing an earlier interrupt.
+- **Limitation:** history keeps the full reply even if the caller heard only part of it. Real systems trim the assistant message to what was played. Future work.
+- Barge-in depends on the browser's echo cancellation; without it the receptionist hears itself. The demo recommends headphones, and `VAD_START_MS` is the knob if self-interruption shows up.
+
+### On hang-up, finish the turn in progress, then stop
+- When the socket closes mid-turn, the worker finishes that turn (sends are dropped) and answers nothing queued after it. Same reason as above: a half-cancelled turn corrupts the history and the DB. Provider errors become an `error` event (502/504, like the HTTP API) and the call continues. An unexpected exception sends `error` 500 and closes with 1011, so the client never hangs without a reason.
+
+### Demo: one HTML file served by the app
+- `demo/index.html` is mounted at `/demo/` from the same origin, so there's no CORS and the mic works on `http://localhost`. It uses vanilla JS: an AudioWorklet (inlined as a Blob) in a 16 kHz `AudioContext`, so the browser does the resampling, and reply chunks are scheduled back to back on the same context.
+- Chrome/Edge are the target. Firefox has refused to connect a mic stream to an `AudioContext` with a different sample rate.
+
+### Phase 3 live check: first audio ~3.1–3.4 s, the agent is most of it
+- Scripted WebSocket client (not committed) streaming Emin's p038 and p008 recordings at real-time pace, ElevenLabs Scribe + Haiku 5.5 + v4 Turbo, 2026-12-02, one run each:
+
+  | sample | STT | agent | TTS first byte | server first audio | client: end of WAV to first audio |
+  |---|---|---|---|---|---|
+  | p038 | 0.74 s | 2.40 s | 0.22 s | 3.35 s | 3.59 s |
+  | p008 | 1.02 s | 1.82 s | 0.24 s | 3.08 s | 3.73 s |
+
+- Transcripts were exact, and the agent again caught that 15 December 2026 is a Tuesday. The client-side number also includes the recording's own trailing silence and the 700 ms VAD hangover.
+- This misses the ~2 s target. The LLM turn is the largest stage. Candidates, to be measured in the Phase 5 latency benchmark rather than guessed: stream LLM text and start TTS at the first sentence, a shorter `VAD_SILENCE_MS`, and streaming STT.
