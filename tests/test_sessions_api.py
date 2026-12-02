@@ -14,6 +14,8 @@ from app.main import create_app
 from app.providers.base import LLMResponse, ProviderError, ProviderTimeout, ToolCall, Transcript
 from app.providers.fake_audio import FakeSTT, FakeTTS
 from app.providers.llm.fake import FakeLLM
+from app.providers.noise.passthrough import Passthrough
+from app.providers.registry import NOISE
 
 BOOK_ARGS = {
     "service_id": 1,
@@ -127,8 +129,20 @@ def wav(seconds: float = 0.5, sr: int = 44_100) -> bytes:
     return pcm_to_wav(float_to_pcm16(np.zeros(int(sr * seconds), np.float32)), sr)
 
 
-async def post_audio(c: AsyncClient, sid: str, data: bytes) -> Response:
-    return await c.post(f"/v1/sessions/{sid}/turns", files={"audio": ("a.wav", data, "audio/wav")})
+async def post_audio(c: AsyncClient, sid: str, data: bytes, **form: str) -> Response:
+    return await c.post(
+        f"/v1/sessions/{sid}/turns", files={"audio": ("a.wav", data, "audio/wav")}, data=form
+    )
+
+
+class SpyNoise(Passthrough):
+    """Stands in for a real suppressor and records that it ran."""
+
+    calls = 0
+
+    async def process(self, pcm: np.ndarray, sample_rate: int) -> np.ndarray:
+        SpyNoise.calls += 1
+        return pcm
 
 
 async def test_voice_booking_lands_in_db(client: AsyncClient) -> None:
@@ -207,3 +221,18 @@ async def test_api_key_enforced_when_set(tmp_path: Path) -> None:
         ok = await c.post("/v1/sessions", headers={"X-API-Key": "s3cret"})
         assert ok.status_code == 201
         assert (await c.get("/health")).status_code == 200  # health stays open
+
+
+async def test_turn_noise_override(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(NOISE, "rnnoise", SpyNoise)
+    monkeypatch.setattr(SpyNoise, "calls", 0)
+    app = app_of(client)
+    app.state.stt = FakeSTT(["Halo.", "Halo."])
+    app.state.tts = FakeTTS()
+    sid = await start(client)
+
+    assert (await post_audio(client, sid, wav())).status_code == 200
+    assert SpyNoise.calls == 0  # no override: the server default (passthrough)
+    assert (await post_audio(client, sid, wav(), noise="rnnoise")).status_code == 200
+    assert SpyNoise.calls == 1
+    assert (await post_audio(client, sid, wav(), noise="rnnose")).status_code == 422

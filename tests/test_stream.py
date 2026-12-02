@@ -16,6 +16,8 @@ from app.main import create_app
 from app.providers.base import LLMResponse, ProviderError, ToolCall, Transcript
 from app.providers.fake_audio import FakeSTT
 from app.providers.llm.fake import FakeLLM
+from app.providers.noise.passthrough import Passthrough
+from app.providers.registry import NOISE
 
 # Fake VAD: any nonzero frame is speech (see test_audio.py).
 SPEECH = b"\x01\x00" * (FRAME_BYTES // 2)
@@ -71,7 +73,7 @@ def kinds(events: list[tuple[str, Any]]) -> list[str]:
 
 def start_call(ws: WebSocketTestSession) -> None:
     ws.send_json({"type": "start", "api_key": None})
-    assert ws.receive_json() == {"type": "ready", "sample_rate": 16_000}
+    assert ws.receive_json() == {"type": "ready", "sample_rate": 16_000, "noise": "passthrough"}
     assert kinds(read_until(ws, "audio_end")) == ["reply_text", "audio", "audio_end"]  # greeting
 
 
@@ -173,3 +175,33 @@ def test_barge_in_cuts_the_reply(client: TestClient) -> None:
     assert "speech_start" in kinds(events)
     audio = sum(n for k, n in events if k == "audio")
     assert audio < 99  # cut well before the end
+
+
+def test_noise_override(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+
+    class Spy(Passthrough):
+        name = "spy"
+
+        async def process(self, pcm: Any, sample_rate: int) -> Any:
+            calls.append(sample_rate)
+            return pcm
+
+    monkeypatch.setitem(NOISE, "deepfilternet", Spy)
+    client.app.state.stt = FakeSTT(["Halo."])  # type: ignore[attr-defined]
+    _, ws = connect(client)
+    with ws:
+        ws.send_json({"type": "start", "api_key": None, "noise": "deepfilternet"})
+        assert ws.receive_json() == {"type": "ready", "sample_rate": 16_000, "noise": "spy"}
+        read_until(ws, "audio_end")  # greeting
+        ws.send_bytes(UTTERANCE)
+        read_until(ws, "timings")
+    assert calls == [16_000]
+
+    for bad in ("rnnose", ["rnnoise"]):
+        _, ws = connect(client)
+        with ws:
+            ws.send_json({"type": "start", "api_key": None, "noise": bad})
+            events = read_until(ws, "never")
+        assert kinds(events) == ["error", "close"]
+        assert events[0][1]["code"] == 422 and events[1][1] == 1008

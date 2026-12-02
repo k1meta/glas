@@ -216,3 +216,7 @@ A running log. Each entry: the decision, the alternatives, and why.
 ### `NOISE_PROVIDER` is a `Literal`; the registry maps names to classes
 - `NoiseName` in `app/config.py` lists the four methods, so pydantic rejects a typo like `NOISE_PROVIDER=RNNoise` at startup with the valid names in the message. The same type will give the per-request override an enum in `/docs`.
 - `registry.NOISE` maps each name to its class, and a test checks that the dict and the `Literal` agree. Unlike the STT and TTS providers, a suppressor needs no key and loads its model per call, so building one is free and the override can create any of them on demand.
+
+### Per-request override: a form field and a field in `start`
+- `POST /turns` takes an optional `noise` form field next to the audio file. It is typed `NoiseName`, so `/docs` shows a dropdown and FastAPI answers 422 for an unknown name. The WebSocket `start` message takes an optional `"noise"`, which applies to the whole call; an unknown name gets an `error` 422 and close code 1008, like a bad key. `ready` echoes the method in use.
+- **Why per request:** the Phase 5 eval and the demo compare methods on the same running server, without a restart per method. Without an override, the server's `NOISE_PROVIDER` applies.

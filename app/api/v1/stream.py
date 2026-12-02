@@ -1,11 +1,12 @@
 """WS /v1/sessions/{id}/stream: a live call.
 
 Protocol:
-  client -> server  first a text frame {"type": "start", "api_key": "..." | null}, then
+  client -> server  first a text frame {"type": "start", "api_key": "..." | null,
+                    "noise": "rnnoise" | ... (optional, default NOISE_PROVIDER)}, then
                     binary frames of 16 kHz mono PCM16 little-endian mic audio, sent
                     continuously (also while the reply plays: that's how barge-in works).
   server -> client  JSON text frames:
-                      ready{sample_rate}           reply audio format
+                      ready{sample_rate,noise}     reply audio format, noise method
                       speech_start                 caller started talking: stop playback
                       transcript{text}             what STT heard
                       tool_call{name,args,result}  one per tool the agent ran
@@ -36,6 +37,7 @@ from app.agent.voice import run_voice_turn
 from app.api.v1.sessions import GREETING
 from app.audio import Endpointer
 from app.providers.base import ProviderError, ProviderTimeout
+from app.providers.registry import NOISE
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +80,13 @@ async def stream(ws: WebSocket, session_id: str) -> None:
     session = state.sessions.get(session_id)
     if session is None:
         return await _reject(ws, 404, "session not found")
+    noise_name = start.get("noise")
+    # isinstance first: a JSON list or object isn't hashable, so `in NOISE` would raise.
+    if noise_name is not None and (not isinstance(noise_name, str) or noise_name not in NOISE):
+        return await _reject(
+            ws, 422, f"unknown noise {noise_name!r}; use one of: {', '.join(NOISE)}"
+        )
+    noise = NOISE[noise_name]() if noise_name else state.noise
     logctx.session_id.set(session_id)  # copied into the tasks below
     stt, llm, tts = state.stt, state.llm, state.tts
     if stt is None or llm is None or tts is None:  # missing key or package; see registry.py
@@ -155,7 +164,7 @@ async def stream(ws: WebSocket, session_id: str) -> None:
                         session,
                         pcm,
                         language=state.settings.stt_language,
-                        noise=state.noise,
+                        noise=noise,
                         stt=stt,
                         llm=llm,
                         tts=tts,
@@ -187,8 +196,8 @@ async def stream(ws: WebSocket, session_id: str) -> None:
         await emit({"type": "error", "code": code, "message": "upstream provider error"})
         await emit({"type": "audio_end"})
 
-    log.info("stream_open")
-    await emit({"type": "ready", "sample_rate": tts.sample_rate})
+    log.info("stream_open noise=%s", noise.name)
+    await emit({"type": "ready", "sample_rate": tts.sample_rate, "noise": noise.name})
     receiver = asyncio.create_task(receive_audio())
     worker = asyncio.create_task(run_turns())
     await asyncio.wait({receiver, worker}, return_when=asyncio.FIRST_COMPLETED)

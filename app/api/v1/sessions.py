@@ -6,7 +6,17 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, Security, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    Security,
+    UploadFile,
+    status,
+)
 from fastapi.security import APIKeyHeader
 
 from app import log as logctx
@@ -21,8 +31,10 @@ from app.api.v1.schemas import (
     TurnOut,
 )
 from app.audio import MAX_AUDIO_S, SAMPLE_RATE, AudioError, pcm_to_wav, resample, wav_to_pcm
+from app.config import NoiseName
 from app.db import Database
 from app.providers.base import LLM, ProviderError, ProviderTimeout, SpeechToText, TextToSpeech
+from app.providers.registry import NOISE
 from app.seed import CLINIC_NAME
 
 log = logging.getLogger(__name__)
@@ -156,6 +168,10 @@ async def post_turn(
     stt: Annotated[SpeechToText, Depends(get_stt)],
     tts: Annotated[TextToSpeech, Depends(get_tts)],
     db: Annotated[Database, Depends(get_db)],
+    noise: Annotated[
+        NoiseName | None,
+        Form(description="Noise suppression for this turn. Default: the server's NOISE_PROVIDER."),
+    ] = None,
 ) -> TurnOut:
     data = await audio.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
@@ -179,7 +195,7 @@ async def post_turn(
                 session,
                 pcm,
                 language=request.app.state.settings.stt_language,
-                noise=request.app.state.noise,
+                noise=NOISE[noise]() if noise else request.app.state.noise,
                 stt=stt,
                 llm=llm,
                 tts=tts,
