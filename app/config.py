@@ -39,10 +39,10 @@ class Settings(BaseSettings):
 
     # elevenlabs | fake
     tts_provider: str = "elevenlabs"
-    # Flash v2.5: ~100 ms model latency. It lists Croatian but not Bosnian; spoken ijekavica
-    # is nearly identical, hence language "hr". eleven_v3 lists Bosnian but is slower.
-    tts_model: str = "eleven_flash_v2_5"
-    tts_language: str = "hr"
+    # v4 Turbo: lists Bosnian and is the fastest to first byte. Flash v2.5 has no Bosnian;
+    # with "hr" it sounded Croatian to a native listener (see DECISIONS.md).
+    tts_model: str = "eleven_v4_turbo"
+    tts_language: str = "bs"
     tts_voice_id: str | None = None
 
     # passthrough (more methods in Phase 4)

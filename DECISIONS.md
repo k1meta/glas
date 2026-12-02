@@ -98,7 +98,7 @@ A running log. Each entry: the decision, the alternatives, and why.
 - **Why:** Emin already pays for ElevenLabs, so one key covers STT and TTS and there is no second vendor to fund. Scribe lists Bosnian (`bos`), and its `language_code` accepts ISO-639-1, so `bs` works for both Scribe and Whisper. The OpenAI adapter can still be added if the eval needs a second cloud STT.
 - Consequence: no OpenAI TTS fallback. With one TTS vendor, a "fallback" would only add code; `TTS_PROVIDER=fake` covers offline work.
 
-### TTS model: `eleven_flash_v2_5` with `language_code=hr`
+### TTS model: `eleven_flash_v2_5` with `language_code=hr` (superseded 2026-12-02, see below)
 - **Alternatives:** `eleven_v3` (lists Bosnian, no latency figure, built for expressiveness); `eleven_multilingual_v2` (no Bosnian, slower, rejects `language_code`); `eleven_v4*` (docs only mention the Text to Dialogue API).
 - **Why:** Flash v2.5 has ~100 ms model latency, and latency is what a caller feels. It lists Croatian but not Bosnian; spoken ijekavica Latin is close enough that `hr` is the right pronunciation hint. Model and language are env vars, so switching to `eleven_v3` + `bs` is a config change; the Phase 5 eval can compare them.
 
@@ -132,3 +132,16 @@ A running log. Each entry: the decision, the alternatives, and why.
 - First real run (2026-12-02) with two of Emin's phone recordings (p008 date/time, p038 phone number). Scribe transcribed both exactly; first reply audio came after 3.4 s and 2.0 s. Local faster-whisper `small` got the gist but mangled words ("možali u sredu"), and its first call took ~100 s because it downloads the model.
 - A Voice Library voice returns `402 paid_plan_required` on the free plan; the app correctly maps it to 502. Built-in default voices work, so `.env.example` now says to pick one from "Default" voices.
 - Recordings stay local (`eval/data/audio/` is git-ignored) until each speaker consents to publication.
+
+### TTS model switched to `eleven_v4_turbo` with `language_code=bs`
+- **Trigger:** Emin (native speaker) heard a Croatian accent in the Flash v2.5 + `hr` replies.
+- **Check:** ElevenLabs' model docs list Bosnian (`bs`) for `eleven_v4`, `eleven_v4_turbo` and `eleven_v3`, not for Flash v2.5 or Multilingual v2. One sentence, voice Sarah, free plan, single run each (2026-12-02):
+
+  | model + language | first byte | total |
+  |---|---|---|
+  | `eleven_flash_v2_5` + `hr` | 0.79 s | 1.15 s |
+  | `eleven_v4_turbo` + `bs` | 0.39 s | 1.76 s |
+  | `eleven_v4` + `bs` | 0.89 s | 4.38 s |
+  | `eleven_v3` + `bs` | 0.64 s | 3.47 s |
+
+- **Why:** Emin judged v4 Turbo the most Bosnian-sounding, and it was also first to the first byte, which is what a caller waits for. One run is anecdotal; the Phase 5 latency benchmark will measure it properly.
