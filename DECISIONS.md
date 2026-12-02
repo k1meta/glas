@@ -233,3 +233,7 @@ A running log. Each entry: the decision, the alternatives, and why.
   | deepfilternet | 717 | 0.142 |
 
 - **Consequence:** suppression runs on the whole utterance after the VAD ends it, so its time adds straight onto the caller's wait: +0.5 s for RNNoise and +0.7 s for DeepFilterNet on a 5 s sentence. Both libraries are streaming by design. Running them frame by frame while the caller speaks would hide almost all of it. Left for Phase 5, after the WER numbers show whether either method is worth it.
+
+### Demo: noise method chosen per call
+- `/demo/` has a "Potiskivanje šuma" dropdown, sent as `"noise"` in the `start` message. It is locked during a call, matching the protocol: the method is fixed per call, so switching means hanging up and calling again. A mid-call switch would need a new message type for no eval benefit. The first log line shows the method the server confirmed in `ready`.
+- The four names are repeated in the HTML instead of fetched from `/openapi.json`; a fetch would add code to keep one list of four strings in sync.

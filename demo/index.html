@@ -28,6 +28,14 @@
 
 <div class="bar">
   <label>API key <input id="key" type="password" placeholder="(if set on the server)"></label>
+  <!-- Same names as NoiseName in app/config.py. Fixed for the whole call: hang up to switch. -->
+  <label>Potiskivanje šuma <select id="noise">
+    <option value="">server default</option>
+    <option>passthrough</option>
+    <option>spectral</option>
+    <option>rnnoise</option>
+    <option>deepfilternet</option>
+  </select></label>
   <button id="call">Pozovi</button>
   <span id="status">Spremno</span>
 </div>
@@ -123,7 +131,10 @@ function onMessage(e) {
   if (typeof e.data !== "string") return play(e.data);
   const ev = JSON.parse(e.data);
   switch (ev.type) {
-    case "ready": outRate = ev.sample_rate; ready = true; setStatus("Slušam"); break;
+    case "ready":
+      outRate = ev.sample_rate; ready = true; setStatus("Slušam");
+      addLine("hint", `Potiskivanje šuma: ${ev.noise}`);
+      break;
     case "speech_start": stopPlayback(); dropAudio = true; setStatus("Slušam…"); break;
     case "transcript": addLine("caller", ev.text || "(ništa nije čuto)"); setStatus("Razmišljam"); break;
     case "tool_call": addTool(ev); break;
@@ -137,6 +148,7 @@ function onMessage(e) {
 
 async function startCall() {
   const key = $("key").value || null;
+  const noise = $("noise").value || null;  // null: the server's NOISE_PROVIDER
   const resp = await fetch("/v1/sessions", { method: "POST", headers: key ? { "X-API-Key": key } : {} });
   if (!resp.ok) { addLine("error", `POST /v1/sessions: ${resp.status}`); return; }
   const { session_id } = await resp.json();
@@ -152,10 +164,11 @@ async function startCall() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/v1/sessions/${session_id}/stream`);
   ws.binaryType = "arraybuffer";
-  ws.onopen = () => ws.send(JSON.stringify({ type: "start", api_key: key }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: "start", api_key: key, noise }));
   ws.onmessage = onMessage;
   ws.onclose = (e) => { endCall(); setStatus(`Veza zatvorena (${e.code})`); };
   $("call").textContent = "Prekini";
+  $("noise").disabled = true;
   $("call").className = "hangup";
   setStatus("Spajam…");
 }
@@ -168,6 +181,7 @@ function endCall() {
   if (ctx) ctx.close();
   ws = ctx = mic = null;
   $("call").textContent = "Pozovi";
+  $("noise").disabled = false;
   $("call").className = "";
 }
 
