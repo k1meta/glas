@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     tts_language: str = "bs"
     tts_voice_id: str | None = None
 
+    # VAD endpointing for the live stream. Calibration knobs: tune by ear with the demo.
+    # Silence that ends a caller turn; it adds straight onto the caller's wait.
+    vad_silence_ms: int = 700
+    # Speech needed to start a turn (and to barge in); higher ignores coughs and echo.
+    vad_start_ms: int = 240
+
     # passthrough (more methods in Phase 4)
     noise_provider: str = "passthrough"
 

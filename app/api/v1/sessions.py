@@ -20,7 +20,7 @@ from app.api.v1.schemas import (
     TranscriptLine,
     TurnOut,
 )
-from app.audio import SAMPLE_RATE, AudioError, pcm_to_wav, resample, wav_to_pcm
+from app.audio import MAX_AUDIO_S, SAMPLE_RATE, AudioError, pcm_to_wav, resample, wav_to_pcm
 from app.db import Database
 from app.providers.base import LLM, ProviderError, ProviderTimeout, SpeechToText, TextToSpeech
 from app.seed import CLINIC_NAME
@@ -29,7 +29,6 @@ log = logging.getLogger(__name__)
 
 GREETING = f"Dobar dan, {CLINIC_NAME}. Kako Vam mogu pomoći?"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-MAX_AUDIO_S = 60  # one caller turn, not a whole call
 
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
