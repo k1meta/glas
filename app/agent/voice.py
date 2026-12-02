@@ -117,7 +117,17 @@ async def run_voice_turn(
     )
     session.timings.append(timings)
     fields = " ".join(f"{k}={v}" for k, v in timings.model_dump().items())
-    log.info("turn_timings %s interrupted=%s", fields, interrupted())
+    # Real-time factor: processing time / audio length. Below 1 keeps up with a live call;
+    # it lets the noise methods be compared regardless of how long the caller spoke.
+    audio_ms = pcm.size / SAMPLE_RATE * 1000
+    noise_rtf = noise_ms / audio_ms if audio_ms else 0.0
+    log.info(
+        "turn_timings noise=%s noise_rtf=%.3f %s interrupted=%s",
+        noise.name,
+        noise_rtf,
+        fields,
+        interrupted(),
+    )
     return VoiceTurnResult(
         transcript=transcript,
         turn=turn,

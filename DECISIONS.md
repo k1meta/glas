@@ -220,3 +220,16 @@ A running log. Each entry: the decision, the alternatives, and why.
 ### Per-request override: a form field and a field in `start`
 - `POST /turns` takes an optional `noise` form field next to the audio file. It is typed `NoiseName`, so `/docs` shows a dropdown and FastAPI answers 422 for an unknown name. The WebSocket `start` message takes an optional `"noise"`, which applies to the whole call; an unknown name gets an `error` 422 and close code 1008, like a bad key. `ready` echoes the method in use.
 - **Why per request:** the Phase 5 eval and the demo compare methods on the same running server, without a restart per method. Without an override, the server's `NOISE_PROVIDER` applies.
+
+### Noise RTF goes in the `turn_timings` log line, not the API response
+- Each turn logs `noise=<method> noise_rtf=<ms / audio ms>` next to the stage timings. `noise_ms` was already in the response; RTF is just it divided by the audio length, so the Phase 5 benchmark computes it from its own clips instead of adding a field to every response.
+- Live check, 2026-12-02: Emin's p008 recording (5.1 s) through `run_voice_turn` with fake STT/LLM/TTS, Windows laptop CPU, second (warm) run:
+
+  | method | noise_ms | RTF |
+  |---|---|---|
+  | passthrough | 0 | 0.000 |
+  | spectral | 46 | 0.009 |
+  | rnnoise | 506 | 0.100 |
+  | deepfilternet | 717 | 0.142 |
+
+- **Consequence:** suppression runs on the whole utterance after the VAD ends it, so its time adds straight onto the caller's wait: +0.5 s for RNNoise and +0.7 s for DeepFilterNet on a 5 s sentence. Both libraries are streaming by design. Running them frame by frame while the caller speaks would hide almost all of it. Left for Phase 5, after the WER numbers show whether either method is worth it.

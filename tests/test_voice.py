@@ -1,7 +1,10 @@
 import asyncio
+import logging
+import re
 from typing import Any
 
 import numpy as np
+import pytest
 
 from app.agent.loop import new_session
 from app.agent.voice import run_voice_turn
@@ -75,3 +78,9 @@ async def test_interrupt_before_tts_skips_speech(db: Database) -> None:
     interrupt.set()
     _, result = await turn(db, None, interrupt)
     assert result.audio_pcm16 == b"" and result.interrupted
+
+
+async def test_logs_noise_real_time_factor(db: Database, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="app.agent.voice"):
+        await turn(db, emit=None)
+    assert re.search(r"turn_timings noise=passthrough noise_rtf=\d+\.\d{3} noise_ms=", caplog.text)
