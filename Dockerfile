@@ -14,6 +14,7 @@ WORKDIR /app
 RUN mkdir /app/data && chown glas:glas /app/data
 COPY --from=builder /app/.venv /app/.venv
 COPY app ./app
+COPY demo ./demo
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER glas
 EXPOSE 8000

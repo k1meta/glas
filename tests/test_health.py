@@ -16,3 +16,10 @@ async def test_openapi_lists_health() -> None:
         resp = await c.get("/openapi.json")
     assert resp.status_code == 200
     assert "/health" in resp.json()["paths"]
+
+
+async def test_demo_page_served() -> None:
+    async with AsyncClient(transport=ASGITransport(app=create_app()), base_url="http://test") as c:
+        resp = await c.get("/demo/")
+    assert resp.status_code == 200
+    assert "/stream" in resp.text

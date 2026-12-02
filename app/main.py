@@ -4,8 +4,10 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import __version__
@@ -19,6 +21,7 @@ log = logging.getLogger("glas")
 
 # Only echo back request ids that are safe to put in a log line.
 REQUEST_ID_RE = re.compile(r"[A-Za-z0-9\-]{1,64}")
+DEMO_DIR = Path(__file__).resolve().parent.parent / "demo"
 
 
 class HealthResponse(BaseModel):
@@ -92,6 +95,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(sessions.router)
     app.include_router(stream.router)
+    # Same origin as the API: no CORS, and the mic works on http://localhost.
+    app.mount("/demo", StaticFiles(directory=DEMO_DIR, html=True), name="demo")
     return app
 
 

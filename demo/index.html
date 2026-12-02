@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glas: demo poziva</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1d2433; }
+  h1 { font-size: 1.4rem; margin-bottom: 0; }
+  .hint { color: #5b6577; font-size: .9rem; }
+  .bar { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
+  button { font-size: 1rem; padding: .5rem 1.4rem; border: 0; border-radius: 6px; background: #17803d; color: #fff; cursor: pointer; }
+  button.hangup { background: #b42318; }
+  #status { font-weight: 600; }
+  #log { border: 1px solid #d7dce4; border-radius: 8px; padding: .75rem; min-height: 8rem; }
+  .line { margin: .35rem 0; padding: .35rem .6rem; border-radius: 6px; width: fit-content; max-width: 85%; }
+  .caller { background: #e8eefc; margin-left: auto; }
+  .glas { background: #eef6ee; }
+  .error { background: #fdecea; color: #b42318; }
+  details { margin: .25rem 0; font-size: .9rem; }
+  pre { background: #f5f7fa; padding: .5rem; overflow-x: auto; font-size: .8rem; }
+</style>
+</head>
+<body>
+<h1>Glas: Stomatološka ordinacija Osmijeh</h1>
+<p class="hint">Live voice demo. Use headphones: barge-in is on, so if echo cancellation misses the
+  speaker, the receptionist hears itself and stops. Chrome or Edge recommended.</p>
+
+<div class="bar">
+  <label>API key <input id="key" type="password" placeholder="(if set on the server)"></label>
+  <button id="call">Pozovi</button>
+  <span id="status">Spremno</span>
+</div>
+
+<div id="log"></div>
+<h2>Alati</h2>
+<div id="tools"></div>
+<h2>Vremena (zadnji odgovor)</h2>
+<pre id="timings">-</pre>
+
+<script>
+"use strict";
+// Mic capture runs in an AudioWorklet; inlined as a Blob so the demo stays one file.
+const WORKLET = `
+class Mic extends AudioWorkletProcessor {
+  process(inputs) {
+    const ch = inputs[0][0];
+    if (ch) this.port.postMessage(ch.slice(0));
+    return true;
+  }
+}
+registerProcessor("mic", Mic);`;
+const RATE = 16000;   // the server's VAD and STT expect 16 kHz mono PCM16
+const BATCH = 640;    // samples per WebSocket frame: 40 ms
+
+const $ = (id) => document.getElementById(id);
+let ws = null, ctx = null, mic = null;
+let ready = false, outRate = RATE;
+let pending = [], pendingLen = 0;               // mic samples not sent yet
+let sources = [], playEnd = 0, dropAudio = false; // reply playback
+
+function setStatus(text) { $("status").textContent = text; }
+
+function addLine(cls, text) {
+  const div = document.createElement("div");
+  div.className = "line " + cls;
+  div.textContent = text;  // textContent, never innerHTML: model output is untrusted
+  $("log").append(div);
+  div.scrollIntoView({ block: "nearest" });
+}
+
+function addTool(ev) {
+  const d = document.createElement("details");
+  const s = document.createElement("summary");
+  s.textContent = ev.name + ("error" in ev.result ? " (greška)" : "");
+  const pre = document.createElement("pre");
+  pre.textContent = JSON.stringify({ args: ev.args, result: ev.result }, null, 2);
+  d.append(s, pre);
+  $("tools").prepend(d);
+}
+
+function sendMic(f32) {
+  if (!ready || ws.readyState !== WebSocket.OPEN) return;
+  pending.push(f32);
+  pendingLen += f32.length;
+  if (pendingLen < BATCH) return;
+  const out = new Int16Array(pendingLen);  // little-endian on every browser platform
+  let o = 0;
+  for (const chunk of pending)
+    for (let i = 0; i < chunk.length; i++) out[o++] = Math.max(-1, Math.min(1, chunk[i])) * 32767;
+  pending = [];
+  pendingLen = 0;
+  ws.send(out.buffer);
+}
+
+function play(buf) {
+  if (dropAudio) return;  // tail of a reply the caller talked over
+  const pcm = new Int16Array(buf);
+  const audio = ctx.createBuffer(1, pcm.length, outRate);
+  const ch = audio.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  const src = ctx.createBufferSource();
+  src.buffer = audio;
+  src.connect(ctx.destination);
+  // Chunks are scheduled back to back; 50 ms of headroom absorbs network jitter.
+  const at = Math.max(ctx.currentTime + 0.05, playEnd);
+  src.start(at);
+  playEnd = at + audio.duration;
+  sources.push(src);
+  src.onended = () => {
+    sources = sources.filter((s) => s !== src);
+    if (!sources.length && $("status").textContent === "Govorim") setStatus("Slušam");
+  };
+}
+
+function stopPlayback() {
+  for (const s of sources) s.stop();
+  sources = [];
+  playEnd = 0;
+}
+
+function onMessage(e) {
+  if (typeof e.data !== "string") return play(e.data);
+  const ev = JSON.parse(e.data);
+  switch (ev.type) {
+    case "ready": outRate = ev.sample_rate; ready = true; setStatus("Slušam"); break;
+    case "speech_start": stopPlayback(); dropAudio = true; setStatus("Slušam…"); break;
+    case "transcript": addLine("caller", ev.text || "(ništa nije čuto)"); setStatus("Razmišljam"); break;
+    case "tool_call": addTool(ev); break;
+    case "reply_text": dropAudio = false; addLine("glas", ev.text); setStatus("Govorim"); break;
+    case "audio_end": if (!sources.length) setStatus("Slušam"); break;
+    case "timings": $("timings").textContent = JSON.stringify(ev, null, 2); break;
+    case "error": addLine("error", `Greška ${ev.code}: ${ev.message}`); break;
+    case "end": addLine("error", `Poziv prebačen osoblju: ${ev.handoff}`); break;
+  }
+}
+
+async function startCall() {
+  const key = $("key").value || null;
+  const resp = await fetch("/v1/sessions", { method: "POST", headers: key ? { "X-API-Key": key } : {} });
+  if (!resp.ok) { addLine("error", `POST /v1/sessions: ${resp.status}`); return; }
+  const { session_id } = await resp.json();
+
+  // A 16 kHz context: the browser resamples the mic for us, and replies play at their own rate.
+  ctx = new AudioContext({ sampleRate: RATE });
+  mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, channelCount: 1 } });
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
+  const node = new AudioWorkletNode(ctx, "mic", { numberOfOutputs: 0 });
+  ctx.createMediaStreamSource(mic).connect(node);
+  node.port.onmessage = (e) => sendMic(e.data);
+
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/v1/sessions/${session_id}/stream`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => ws.send(JSON.stringify({ type: "start", api_key: key }));
+  ws.onmessage = onMessage;
+  ws.onclose = (e) => { endCall(); setStatus(`Veza zatvorena (${e.code})`); };
+  $("call").textContent = "Prekini";
+  $("call").className = "hangup";
+  setStatus("Spajam…");
+}
+
+function endCall() {
+  ready = false;
+  if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+  stopPlayback();
+  if (mic) mic.getTracks().forEach((t) => t.stop());
+  if (ctx) ctx.close();
+  ws = ctx = mic = null;
+  $("call").textContent = "Pozovi";
+  $("call").className = "";
+}
+
+$("call").onclick = () => {
+  if (ws) { endCall(); setStatus("Spremno"); return; }
+  $("log").replaceChildren();
+  $("tools").replaceChildren();
+  startCall().catch((err) => { addLine("error", String(err)); endCall(); });
+};
+</script>
+</body>
+</html>
