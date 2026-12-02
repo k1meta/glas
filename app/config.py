@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # Silence that ends a caller turn; it adds straight onto the caller's wait.
     vad_silence_ms: int = 700
     # Speech needed to start a turn (and to barge in); higher ignores coughs and echo.
-    vad_start_ms: int = 240
+    vad_start_ms: int = 400
 
     # Runs before STT. Passthrough is the baseline until the Phase 5 eval shows a method
     # that actually lowers WER.

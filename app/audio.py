@@ -21,11 +21,13 @@ MAX_AUDIO_S = 60  # one caller turn, not a whole call
 # VAD endpointing (see Endpointer).
 FRAME_MS = 30  # webrtcvad accepts 10, 20 or 30 ms frames
 FRAME_BYTES = SAMPLE_RATE * FRAME_MS // 1000 * 2  # PCM16: 2 bytes per sample
-PREROLL_MS = 300  # audio kept from before the trigger so the first syllable isn't clipped
+# Audio kept from before the start window, so the first syllable isn't clipped. The window
+# itself is kept too: it ends only after start_ms of speech, which is already speech.
+PREROLL_MS = 300
 TRIGGER_RATIO = 0.9  # share of voiced (start) or unvoiced (end) frames in the window
-# 0 (lenient) .. 3 (strict about what counts as speech). 2 is the usual middle ground;
-# the Phase 4 noise eval may change it.
-VAD_AGGRESSIVENESS = 2
+# 0 (lenient) .. 3 (strict about what counts as speech). 3 since the Phase 4 demo test:
+# at 2, background noise counted as speech and cut the receptionist off.
+VAD_AGGRESSIVENESS = 3
 
 
 class AudioError(ValueError):
@@ -110,7 +112,7 @@ class Endpointer:
         self._listen()
 
     def _listen(self) -> None:
-        self.pre: deque[bytes] = deque(maxlen=PREROLL_MS // FRAME_MS)
+        self.pre: deque[bytes] = deque(maxlen=self.start_frames + PREROLL_MS // FRAME_MS)
         self.window: deque[bool] = deque(maxlen=self.start_frames)
         self.speech: list[bytes] | None = None  # frames of the utterance in progress
 

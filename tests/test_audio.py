@@ -87,10 +87,19 @@ def test_endpointer_finds_one_utterance_with_preroll() -> None:
     assert [kind for kind, _ in events] == ["speech_start", "utterance"]
     pcm = events[1][1]
     assert pcm is not None
-    # Pre-roll: 10 frames up to the trigger (7 silent + 3 speech), then 7 speech, then
-    # 9 silent: 90% of the 10-frame silence window ends the utterance.
-    assert len(pcm) == (PREROLL_MS // FRAME_MS + 16) * FRAME_BYTES // 2
+    # Pre-roll: 10 silent frames, then the 3-frame start window that triggered, 7 more
+    # speech, then 9 silent: 90% of the 10-frame silence window ends the utterance.
+    assert len(pcm) == (PREROLL_MS // FRAME_MS + 3 + 7 + 9) * FRAME_BYTES // 2
     assert pcm[0] == 0 and pcm[-1] == 0
+
+
+def test_endpointer_keeps_onset_with_long_start_window() -> None:
+    # The trigger fires ~400 ms into speech; none of that speech may be lost.
+    ep = Endpointer(silence_ms=300, start_ms=400, is_speech=lambda f: any(f))
+    events = ep.feed(SILENCE * 20 + SPEECH * 30 + SILENCE * 10)
+    pcm = events[-1][1]
+    assert pcm is not None
+    assert np.count_nonzero(pcm) == 30 * FRAME_BYTES // 2
 
 
 def test_endpointer_ignores_short_blip_and_splits_bytes() -> None:

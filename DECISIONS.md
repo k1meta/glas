@@ -153,7 +153,7 @@ A running log. Each entry: the decision, the alternatives, and why.
 - **Why:** webrtcvad is the classic telephony VAD: a small C library with prebuilt wheels (Windows and manylinux cp312, so no compiler in `python:3.12-slim`). The maintained `webrtcvad-wheels` fork imports cleanly on Python 3.12; the original package imports `pkg_resources`. If the Phase 5 eval shows that endpointing fails in noise, silero is the swap.
 
 ### Endpointing: ring buffer with a ratio, two knobs
-- `app/audio.py:Endpointer` is the trigger from webrtcvad's own example. A turn starts when 90% of the last `VAD_START_MS` (240 ms) of 30 ms frames are voiced, and ends when 90% of the last `VAD_SILENCE_MS` (700 ms) are unvoiced, or at 60 s. 300 ms of pre-roll keeps the first syllable.
+- `app/audio.py:Endpointer` is the trigger from webrtcvad's own example. A turn starts when 90% of the last `VAD_START_MS` (240 ms, 400 ms since Phase 4) of 30 ms frames are voiced, and ends when 90% of the last `VAD_SILENCE_MS` (700 ms) are unvoiced, or at 60 s. 300 ms of pre-roll keeps the first syllable.
 - A ratio instead of "N silent frames in a row" rides over short pauses inside a sentence. Both windows are settings because they are calibration values: the right silence depends on how people pause. Every millisecond of `VAD_SILENCE_MS` adds directly to the caller's wait.
 
 ### Protocol: one WebSocket, JSON events plus binary audio
@@ -237,3 +237,9 @@ A running log. Each entry: the decision, the alternatives, and why.
 ### Demo: noise method chosen per call
 - `/demo/` has a "Potiskivanje šuma" dropdown, sent as `"noise"` in the `start` message. It is locked during a call, matching the protocol: the method is fixed per call, so switching means hanging up and calling again. A mid-call switch would need a new message type for no eval benefit. The first log line shows the method the server confirmed in `ready`.
 - The four names are repeated in the HTML instead of fetched from `/openapi.json`; a fetch would add code to keep one list of four strings in sync.
+
+### Phase 4 demo test: background noise interrupted the receptionist; stricter VAD
+- Emin's browser test, 2026-12-02: DeepFilterNet sounded good. In a call with RNNoise, background noise kept cutting the receptionist off. The suppressor wasn't the cause: the VAD and barge-in run on the raw mic stream (`stream.py`), and suppression only runs later on the finished utterance (`voice.py`). So noise can interrupt with any method.
+- **Quick fix:** `VAD_AGGRESSIVENESS` 2 -> 3 (webrtcvad's strictest mode) and `VAD_START_MS` 240 -> 400 ms, so a short noise burst can't start a turn or barge in. The cost is that a real barge-in takes ~160 ms longer to register.
+- The longer window exposed a bug: the trigger fires ~360 ms into speech, but pre-roll kept only the last 300 ms, so the first ~60 ms of a word were cut. Pre-roll now counts from the start of the trigger window (`start_ms` + 300 ms), and a test checks that no speech is lost with a 400 ms window.
+- **Proper fix (Phase 5):** run a streaming suppressor on each mic frame before the VAD. Then noise can't trigger the VAD at all, and the 0.5–0.7 s suppression delay mostly disappears. Both RNNoise and DeepFilterNet are streaming models.
