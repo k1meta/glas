@@ -28,6 +28,9 @@ COND_LABEL = {
     "clean": "clean", "snr20": "20 dB", "snr10": "10 dB", "snr5": "5 dB", "snr0": "0 dB",
     "tel": "phone line", "tel_snr10": "phone + 10 dB",
 }  # fmt: skip
+# Per-clip WER above this is a hallucination loop (e.g. "0800000…" for a 5-word prompt), not
+# misrecognition: 10x more errors than reference words.
+RUNAWAY_WER = 10.0
 STAGES = ["noise_ms", "stt_ms", "agent_ms", "tts_first_byte_ms"]
 # Validated categorical palette (dataviz reference, light mode, slots 1-4), one per method.
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
@@ -144,19 +147,35 @@ def asr_section(rows: list[dict[str, str]]) -> tuple[list[str], dict[tuple[str, 
     out.append("\n### Q2. Does noise suppression help or hurt WER?\n")
     matrix: dict[tuple[str, str], float] = {}
     for stt in stts:
-        body = []
+        body, notes = [], []
         for cond in CONDITIONS:
             vals = {n: corpus(where(bs, stt=stt, condition=cond, noise=n)) for n in NOISE}
             best = min((v for v in vals.values() if v is not None), default=None)
             cells = [COND_LABEL[cond]]
-            for v in vals.values():
-                cells.append(f"**{pct(v)}**" if v is not None and v == best else pct(v))
+            for n, v in vals.items():
+                cell = f"**{pct(v)}**" if v is not None and v == best else pct(v)
+                # Kept in the number (it's what a caller would get), but flagged: one looping
+                # output can add more errors than the other 149 clips together.
+                clips = where(bs, stt=stt, condition=cond, noise=n)
+                runaway = [r for r in clips if float(r["wer"]) > RUNAWAY_WER]
+                if runaway:
+                    cell += f" †{len(notes) + 1}"
+                    rest = [r for r in clips if r not in runaway]
+                    r = runaway[0]
+                    notes.append(
+                        f"†{len(notes) + 1} {len(runaway)} runaway output(s): "
+                        f"`{Path(r['path']).stem}` ({r['ref_words']} words) came back as a "
+                        f"{len(r['hypothesis'])}-character loop (`{r['hypothesis'][:12]}…`). "
+                        f"Without it: {pct(corpus(rest))}."
+                    )
+                cells.append(cell)
             body.append(cells)
         for n in NOISE:
             vals = [corpus(where(bs, stt=stt, condition=c, noise=n)) for c in CONDITIONS]
             if all(v is not None for v in vals):
                 matrix[(stt, n)] = mean(vals)  # type: ignore[arg-type]
         out += [f"\nWER, **{stt}** (best per row in bold):\n", table(["condition", *NOISE], body)]
+        out += ["\n" + "\n".join(notes)] if notes else []
         chart = wer_chart(bs, stt)
         if chart:
             out.append(f"\n![WER vs SNR, {stt}]({chart})")

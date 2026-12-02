@@ -118,7 +118,11 @@ def judge(
     untouched = [r for r in booked if (r["ref"], r["start_at"]) in setup]
     wrong = [r for r in booked if r not in untouched]
     reasons += [f"{r['ref']} still booked" for r in untouched]
-    reasons += [f"unexpected booking {r['start_at']} service {r['service_id']}" for r in wrong]
+    reasons += [
+        f"unexpected booking {r['start_at']} service {r['service_id']} "
+        f"for {r['patient_name']!r}, {r['phone']}"
+        for r in wrong
+    ]
     reasons += [f"tool {t} not called" for t in scenario.get("expect_tools", []) if t not in tools]
     reasons += [f"tool {t} called" for t in scenario.get("forbid_tools", []) if t in tools]
     return not reasons, len(wrong), "; ".join(reasons)
