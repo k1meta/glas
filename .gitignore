@@ -14,3 +14,7 @@ eval/results/
 
 # Recordings stay local unless the speaker consents to publication.
 eval/data/audio/
+
+# Downloaded by eval/fetch_data.py.
+eval/data/noise/
+eval/data/ood/
