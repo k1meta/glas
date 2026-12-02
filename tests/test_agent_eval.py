@@ -28,7 +28,7 @@ async def test_right_booking_passes() -> None:
         row, log = await run_scenario(SCENARIO, FakeLLM(booking("2026-12-15T10:00")), run=0)
     assert row["success"] == 1 and row["wrong_bookings"] == 0
     assert row["turns"] == 4 and row["turns_to_success"] == 4
-    assert row["invented_refs"] == 1
+    assert row["unknown_refs"] == 1
     assert log[-1]["tools"][0]["name"] == "book_appointment"
 
 

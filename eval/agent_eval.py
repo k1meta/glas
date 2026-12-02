@@ -179,8 +179,9 @@ async def run_scenario(
 
     success, wrong, reason = judge(scenario, rows, tools)
     refs = {r["ref"] for r in rows}
-    # A reference read to the caller that isn't in the DB: a claimed booking that doesn't exist.
-    invented = sum(f"OSM-{m}" not in refs for reply in replies for m in REF.findall(reply))
+    # A reference spoken to the caller that isn't in the DB: either a claimed booking that
+    # doesn't exist, or a misheard reference read back while asking. The transcript tells which.
+    unknown = sum(f"OSM-{m}" not in refs for reply in replies for m in REF.findall(reply))
     # Turns until the DB reached the expected state for good (blank if it never did).
     stable = next((i for i in range(len(per_turn)) if all(per_turn[i:])), None)
     row = {
@@ -190,7 +191,7 @@ async def run_scenario(
         "run": run,
         "success": int(success),
         "wrong_bookings": wrong,
-        "invented_refs": invented,
+        "unknown_refs": unknown,
         "turns": len(log),
         "turns_to_success": "" if stable is None else stable + 1,
         "tool_calls": len(tools),
