@@ -61,6 +61,10 @@ class LLM(Protocol):
 # Audio inside the app is float32 mono in [-1, 1] at 16 kHz (see app/audio.py).
 
 
+# Pass as `language` to let the STT provider detect the language (the eval's language sweep).
+AUTO_LANGUAGE = "auto"
+
+
 class Transcript(BaseModel):
     text: str
     language: str | None = None  # what the provider detected or was told

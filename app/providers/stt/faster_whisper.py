@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from app.audio import SAMPLE_RATE, resample
-from app.providers.base import Transcript
+from app.providers.base import AUTO_LANGUAGE, Transcript
 
 
 class FasterWhisperSTT:
@@ -38,7 +38,9 @@ class FasterWhisperSTT:
         await asyncio.to_thread(self._get_model)
 
     def _transcribe_sync(self, pcm: np.ndarray, language: str) -> Transcript:
-        segments, info = self._get_model().transcribe(pcm, language=language)
+        # language=None makes Whisper detect it from the first 30 s.
+        lang = None if language == AUTO_LANGUAGE else language
+        segments, info = self._get_model().transcribe(pcm, language=lang)
         # `segments` is a lazy generator: the actual decoding happens in this join.
         text = " ".join(s.text.strip() for s in segments)
         return Transcript(text=text, language=info.language)

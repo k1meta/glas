@@ -14,7 +14,7 @@ import httpx
 import numpy as np
 
 from app.audio import float_to_pcm16, pcm_to_wav
-from app.providers.base import ProviderError, ProviderTimeout, Transcript
+from app.providers.base import AUTO_LANGUAGE, ProviderError, ProviderTimeout, Transcript
 
 log = logging.getLogger(__name__)
 
@@ -80,10 +80,13 @@ class ElevenLabsSTT(_ElevenLabs):
         self, pcm: np.ndarray, sample_rate: int, language: str = "bs"
     ) -> Transcript:
         wav = pcm_to_wav(float_to_pcm16(pcm), sample_rate)
+        data = {"model_id": self.model}
+        if language != AUTO_LANGUAGE:  # no language_code = Scribe detects it
+            data["language_code"] = language
         resp = await self._send(
             "POST",
             "/v1/speech-to-text",
-            data={"model_id": self.model, "language_code": language},
+            data=data,
             files={"file": ("audio.wav", wav, "audio/wav")},
         )
         body = resp.json()

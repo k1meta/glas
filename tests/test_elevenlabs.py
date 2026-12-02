@@ -43,6 +43,18 @@ async def test_stt_sends_wav_and_parses_text() -> None:
     assert b"scribe_v3" in body and b'name="language_code"' in body and b"RIFF" in body
 
 
+async def test_stt_auto_language_omits_language_code() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        return httpx.Response(200, json={"text": "x", "language_code": "hrv"})
+
+    await stt(httpx.MockTransport(handler)).transcribe(PCM, 16_000, language="auto")
+
+    assert b'name="language_code"' not in seen[0].content
+
+
 async def test_stt_retries_once_on_5xx() -> None:
     codes = iter([503, 200])
 
