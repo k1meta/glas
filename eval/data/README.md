@@ -11,18 +11,15 @@ booking references, service names, hesitations, corrections, and natural code-sw
 2. Record on a phone (any recorder app is fine). Different phones per speaker are a plus.
 3. Name each file `<speaker>_<id>.<ext>`, for example `emin_p001.m4a`.
    Speaker ids are short and lowercase (`emin`, `s2`, `s3`, ...).
-4. Put files under `eval/data/audio/<speaker>/`. Phone formats (m4a, mp3, ...) are converted
-   to 16 kHz mono WAV by an eval script in Phase 5. If your recorder can save 16 kHz mono WAV,
-   even better.
-5. Add one row per file to `manifest.csv`:
-
-   ```
-   path,reference,speaker_id,device
-   audio/emin/emin_p001.wav,"Dobar dan, htio bih zakazati pregled.",emin,Samsung A54
-   ```
-
-   `reference` is the line's text exactly as in `prompts_bs.txt`. If a speaker says
-   something different (a slip, a different word), edit `reference` to what was actually said.
+4. Put files under `eval/data/audio/<speaker>/`. Any common phone format (m4a, mp3, ...) is
+   fine.
+5. Add one row for the speaker to `speakers.csv` (`speaker_id,device,gender,publish_consent`,
+   e.g. `emin,Samsung A54,m,no`).
+6. Run `uv run python -m eval.prepare`. It converts the recordings to 16 kHz mono WAV with
+   ffmpeg and adds a row per new file to `manifest.csv` (`path,reference,speaker_id,device`),
+   with `reference` copied from `prompts_bs.txt`. If a speaker said something different (a
+   slip, a different word), edit that row's `reference` to what was actually said; re-runs
+   only add new rows and never overwrite edited ones.
 
 ## Consent
 
