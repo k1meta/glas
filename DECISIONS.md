@@ -187,3 +187,28 @@ A running log. Each entry: the decision, the alternatives, and why.
 
 - Transcripts were exact, and the agent again caught that 15 December 2026 is a Tuesday. The client-side number also includes the recording's own trailing silence and the 700 ms VAD hangover.
 - This misses the ~2 s target. The LLM turn is the largest stage. Candidates, to be measured in the Phase 5 latency benchmark rather than guessed: stream LLM text and start TTS at the first sentence, a shorter `VAD_SILENCE_MS`, and streaming STT.
+
+## 2026-12-02 — Phase 4: noise suppression
+
+### Three suppressors, three different ideas
+- `spectral` (`noisereduce`): classic DSP. It estimates noise per STFT bin and turns down bins below it. No model, and the cheapest (real-time factor ~0.01).
+- `rnnoise` (`pyrnnoise`, Xiph RNNoise): a small recurrent net that predicts one gain per frequency band in 10 ms frames, built for real-time calls. RTF ~0.09.
+- `deepfilternet` (`deepfilternet-rs`, DeepFilterNet 3): a larger net that also predicts a short complex filter to restore the harmonics of speech. RTF ~0.13.
+- All three are CPU-bound, so they run in `asyncio.to_thread`. RNNoise and DeepFilterNet only run at 48 kHz; the app's 16 kHz audio is resampled with the existing `audio.resample` on the way in and out.
+- RTFs above are from a single pre-check on one recording (Windows laptop CPU). Phase 5 measures them properly.
+
+### DeepFilterNet through `deepfilternet-rs`, not the official package
+- **Alternatives:** the official `deepfilternet` 0.5.6 (Aug 2023) pins `numpy<2`, needs torch + torchaudio, and its native `deepfilterlib` has no Python 3.12 wheels, so it fails to build. Shelling out to the official `deep-filter` Rust binary works but means temp WAV files and a process spawn per turn. `deepfilternet-slim` ships the C runtime but leaves the `ctypes` binding to us.
+- **Why:** `deepfilternet-rs` (MIT) is a PyO3 binding to the official Rust runtime (upstream tag v0.5.6) and bundles the official DFN3 ONNX model: cp312 wheels for Windows and manylinux, no torch, numpy 2 fine. **Risk:** one maintainer, version 0.1.1. If it breaks, the `deep-filter` binary is the fallback with the same model.
+
+### All noise libraries in the main dependencies
+- They add ~175 MB to the image (mostly PyAV and matplotlib, pulled in by `pyrnnoise` and `noisereduce`). An optional uv group (like faster-whisper) would keep the image small, but then Docker and the demo could only run `passthrough`. Being able to switch methods live is the point of this phase.
+
+### Fresh model per call; delays compensated
+- RNNoise and DeepFilterNet keep state between frames, and calls from different sessions run in parallel threads, so each call builds its own model. RNNoise costs nothing to build; DeepFilterNet ~140 ms, which counts toward `noise_ms`. A pool of warm models is the fix if Phase 5 shows it matters.
+- RNNoise's output trails its input by 960 samples at 48 kHz (measured by cross-correlation), so the wrapper pads the end and drops the first 960 samples. `deepfilternet-rs` removes its own delay. Both outputs are trimmed or padded to the input length, so the pipeline's audio length never changes.
+- `pyrnnoise` expects int16-scale samples; float input in [-1, 1] comes out almost silent. The wrapper converts.
+
+### Test: synthetic speech, not a sine
+- `tests/test_noise.py` builds a crude vowel (a 120 Hz pulse train through three formant filters, gated into syllables), adds white noise at 0 dB SNR and checks that each method returns the same shape and dtype and raises SNR by more than 1 dB. Speech-trained models treat a plain sine as noise and remove it. Waveform SNR also fails on a misaligned output, so the test covers delay compensation too (RNNoise without it scores -1.9 dB).
+- Pre-check on Emin's p008 recording + white noise: at 0 dB input, spectral 3.1 dB, RNNoise 9.0 dB, DeepFilterNet 10.1 dB. At 10 dB input, spectral gating came out at 4.2 dB: *worse* than its input. It removes noise but also distorts the speech. Whether that costs WER is a Phase 5 question.
