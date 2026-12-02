@@ -243,3 +243,48 @@ A running log. Each entry: the decision, the alternatives, and why.
 - **Quick fix:** `VAD_AGGRESSIVENESS` 2 -> 3 (webrtcvad's strictest mode) and `VAD_START_MS` 240 -> 400 ms, so a short noise burst can't start a turn or barge in. The cost is that a real barge-in takes ~160 ms longer to register.
 - The longer window exposed a bug: the trigger fires ~360 ms into speech, but pre-roll kept only the last 300 ms, so the first ~60 ms of a word were cut. Pre-roll now counts from the start of the trigger window (`start_ms` + 300 ms), and a test checks that no speech is lost with a 400 ms window.
 - **Proper fix (Phase 5):** run a streaming suppressor on each mic frame before the VAD. Then noise can't trigger the VAD at all, and the 0.5–0.7 s suppression delay mostly disappears. Both RNNoise and DeepFilterNet are streaming models.
+
+## 2026-12-02 — Phase 5: evaluation harness
+
+### Recordings flow in through one script
+- `eval/prepare.py` converts phone recordings (m4a, mp3, ...) to 16 kHz mono WAV with ffmpeg and appends manifest rows, with the reference copied from `prompts_bs.txt` and the device from `eval/data/speakers.csv`. It never rewrites existing rows, so a reference edited to match what a speaker actually said survives re-runs. Speakers no longer type 150 manifest rows by hand.
+- ffmpeg is only needed on the machine that converts recordings, not in the image or CI.
+
+### Noise: DEMAND, one environment per clip
+- **Alternatives:** MUSAN (large download, mixed sources), ESC-50 (CC BY-NC, short clips).
+- **Why:** DEMAND is real multi-minute ambient recordings with a 16 kHz version per environment on Zenodo (CC BY 4.0). Four environments match the brief: cafeteria (`PCAFETER`; the 16 kHz set has no café zip), street, car, office. Channel 1 of the 16-mic array is used as a mono recording.
+- Each clip gets **one** environment, picked from a crc32 of its path (Python's `hash()` is salted per process, so it would change the mix between runs). Every clip × every environment × every SNR × every suppressor × every STT would be 4× the transcriptions (and the cloud bill) for little extra insight. With 150 clips the environments are still spread evenly.
+- SNR is measured over the whole clip, pauses included: the simple common definition. P.56 active speech level is the upgrade if clips with long silences skew it.
+
+### Telephony simulated in numpy/scipy
+- 16 → 8 kHz (`resample_poly`), 4th-order Butterworth band-pass 300–3400 Hz, 8-bit μ-law encode/decode, back to 16 kHz. μ-law is the continuous companding curve, not G.711's 8-segment table; both are 8-bit log quantization, and the difference is far below the codec's own noise. No `audioop-lts` dependency for a few lines of math.
+- Tests check that the mix hits its SNR within 0.1 dB, μ-law round trip keeps > 30 dB SNR, and the band-pass passes 1 kHz but cuts 100 Hz and 5 kHz.
+
+### One text normalizer, reusing the TTS number speller
+- References are written as spoken words ("u deset i trideset"); Scribe writes "u 10:30" and Whisper "u 10.30" or "10. 30.". Counting that as an error would measure formatting, not recognition. The normalizer runs hypotheses (and references) through `app/agent/normalize.py:speak()`, the same function the app uses to read numbers aloud, after turning dot-times into colon-times. Then Cyrillic → Latin (Whisper sometimes answers in Serbian Cyrillic), punctuation → spaces, lowercase, and pure fillers (hm, ehm) dropped. "ovaj" is kept: it is also an ordinary word.
+- A second score strips diacritics (č/ć → c, š → s, ž → z, đ → dj) on both sides; the gap between the two is the share of errors that are only diacritics.
+- Corpus WER = total errors / total reference words, not a mean of per-clip WERs, so a three-word clip doesn't weigh as much as a fifteen-word one.
+- Error analysis buckets reference words into numbers, names (capitalized mid-sentence), words with diacritics, and other, from jiwer's alignment, plus the most common substitution pairs.
+
+### ASR results are a resumable cache
+- `eval/results/asr.csv` gets one row per (clip, condition, suppressor, STT, language), appended as each finishes. A re-run skips rows that exist: an interrupted run resumes, new recordings only add their own rows, and no cloud audio is paid for twice. Failed provider calls aren't written, so they retry next time.
+- Both STT providers transcribe each prepared clip concurrently (`asyncio.gather`): the cloud request overlaps the local CPU run.
+- The language sweep (bs vs hr vs sr vs auto) is part of the same table; `language="auto"` became a provider option (no `language_code` for Scribe, `language=None` for Whisper).
+
+### Out-of-domain reference: ParlaSpeech-HR/RS through the rows API
+- Licenses checked first: ParlaSpeech-HR 2.0 is CC BY-SA 4.0 (CLARIN.SI 11356/1914), ParlaSpeech-RS 1.0 is CC BY 4.0. Audio stays local; only results and citations are published.
+- The datasets ship as ~440 MB parquet shards. The Hugging Face rows API returns single rows with a signed FLAC URL, so 50 clips per language cost ~10 API calls and ~100 small downloads, with no `datasets`/`pyarrow` dependency. Rows come in blocks of 20 consecutive utterances from 5 random positions: the API rate-limits (429) per-row requests, and five blocks still give several sessions and speakers. Clips over 15 s are skipped (a caller turn is short).
+
+### Agent scenarios: TOML, pinned clock, judged on the database
+- **TOML over YAML:** `tomllib` is in the standard library; YAML would add a dependency for the same readability.
+- The tools read the clock through `now_local()`, so the eval patches it to Monday 2026-12-14 09:00 for the whole batch. Scenario dates never go stale, and runs are reproducible. Patching per scenario was a bug waiting to happen: concurrent tasks entering and exiting `patch` restore the real clock while other calls are still running.
+- Pass = the booked rows in the DB are exactly the expected ones (service, start, phone, and the name compared without case or diacritics) and the required tools were called. What the agent *said* isn't judged; the database is the truth, which is the "never claim a booking the DB doesn't contain" rule turned into a test.
+- **Wrong booking** = a booked row the agent wrote that isn't expected. A setup booking left in place (a cancel that didn't happen) fails the scenario but isn't a wrong booking: nothing false was written. **Refs not in DB** counts booking references spoken that don't exist; the first run showed this includes a misheard reference read back as a question, so the report says to check transcripts rather than calling them all fabrications.
+- Each scenario runs 3 times (the LLM isn't deterministic), four calls at a time.
+- Voice mode: caller turns are spoken by the TTS provider (after `speak()`, so digits are read in Bosnian), padded with 0.5 s silence, mixed with café noise at 10 dB, then go through the suppressor and STT into the same `run_voice_turn`. The receptionist's reply isn't synthesized (FakeTTS): only what the agent does is judged.
+- First real run (Haiku 5.5, text, 1 pass): 20/21 passed. The failure: the caller spelled "O S M, K, sedam, P, tri" and the model read it back as "OSM-7K3P". The cancel failed safely: the tool said the ref doesn't exist, and the agent asked for the phone number instead of claiming success.
+
+### Report generated, never hand-written
+- `eval/make_report.py` builds `REPORT.md` and the PNG charts from the CSVs only. Results and charts are committed under `eval/results/` so every number in the README can be traced to a row. Audio stays out of git.
+- Charts follow a validated categorical palette (one fixed color per suppressor, colorblind-checked), thin lines, direct labels next to a legend, and every chart has the same numbers as a table.
+- `uv run python -m eval.run_all` runs everything; `--skip-cloud` runs only the free, local parts.
