@@ -28,3 +28,9 @@ def test_error_breakdown_buckets_words() -> None:
     assert classes["number"] == (1, 1)
     assert classes["other"] == (0, 4)
     assert subs[("deset", "devet")] == 1
+
+
+def test_whisper_dot_times_and_spaced_digits() -> None:
+    assert normalize("od 10. 30.") == normalize("od 10.30") == "od deset i trideset"
+    assert normalize("15.12. u 9.05") == "petnaestog decembra u devet i pet"
+    assert normalize("broj 0,6,1") == "broj nula šest jedan"

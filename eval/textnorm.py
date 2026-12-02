@@ -5,8 +5,10 @@ formatting:
   1. Serbian Cyrillic -> Latin (Whisper sometimes answers "bs" audio in Cyrillic).
   2. Digits -> spoken words with the TTS normalizer `speak()`. References are written in
      words ("u deset i trideset"); Scribe writes "u 10:30". Same function the app uses
-     to read numbers aloud, so the two can't drift apart.
-  3. Hyphens -> spaces ("check-up", "SMS-om"), other punctuation dropped, lowercase.
+     to read numbers aloud, so the two can't drift apart. Times written with a dot
+     ("10.30", "10. 30", the usual Bosnian spelling, which Whisper uses) become "10:30"
+     first.
+  3. Punctuation -> spaces ("check-up", "SMS-om", "0,6,1"), lowercase.
   4. Pure filler sounds (hm, ehm, ...) dropped from both sides: STT providers drop them on
      purpose. "ovaj" stays, since it is also an ordinary word ("this").
 `strip_diacritics` is applied on top for the second score: č/ć, š, ž, đ errors are a
@@ -41,15 +43,24 @@ NUMBER_WORDS = (
 ) - {""}
 
 
+DOT_TIME = re.compile(r"\b([01]?\d|2[0-3])\.\s?([0-5]\d)\b(\.?)")
+
+
+def _dot_time(m: re.Match[str]) -> str:
+    """Turn "10.30" / "10. 30" into "10:30"; "15.12." stays a date (month <= 12, closing dot)."""
+    if m[3] and int(m[2]) <= 12:
+        return m[0]
+    return f"{m[1]}:{m[2]}{m[3]}"
+
+
 def to_latin(text: str) -> str:
     return "".join(CYRILLIC.get(ch, ch) for ch in text)
 
 
 def words(text: str) -> list[str]:
     """Normalized tokens, case kept (the error analysis needs capitals to spot names)."""
-    text = speak(to_latin(text))
-    text = re.sub(r"[-‐–—/]", " ", text)
-    text = re.sub(r"[^\w\s]", "", text)
+    text = speak(DOT_TIME.sub(_dot_time, to_latin(text)))
+    text = re.sub(r"[^\w\s]", " ", text)
     return [w for w in text.split() if w.lower() not in FILLERS]
 
 
