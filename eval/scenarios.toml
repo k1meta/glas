@@ -1,0 +1,242 @@
+# Scripted calls for the agent eval (eval/agent_eval.py).
+#
+# The clock is pinned to Monday 2026-12-14 09:00 (Europe/Sarajevo) for the system prompt and
+# the tools, so dates below never go stale. That week: Tue 15, Wed 16, Thu 17, Fri 18,
+# Sat 19 (open 8-13), Sun 20 (closed), Mon 21. Services: 1 pregled (30 min), 2 čišćenje
+# kamenca (30), 3 plomba (60), 4 vađenje zuba (30), 5 izbjeljivanje (60), 6 dječiji pregled.
+#
+# A scenario passes when, after the last caller turn:
+#   - the booked appointments in the DB are exactly `expect` (service, start, phone, and
+#     the name if given, compared without case or diacritics), and
+#   - every tool in `expect_tools` was called, and none in `forbid_tools`.
+# `setup` rows exist before the call starts (fixed refs, so the caller can quote them).
+# `voice = true` marks the subset that also runs through TTS -> noise -> STT.
+#
+# Caller turns are scripted, not adaptive: each one answers what the receptionist is most
+# likely to ask, and the last turn always confirms.
+
+[[scenario]]
+id = "book_basic"
+kind = "book"
+voice = true
+turns = [
+    "Dobar dan, htio bih zakazati stomatološki pregled.",
+    "Može li u utorak, petnaestog decembra, u deset sati?",
+    "Emin Ćenanović, broj telefona 061 123 456.",
+    "Da, sve je tačno, potvrđujem.",
+]
+expect = [{ service_id = 1, start = "2026-12-15T10:00", phone = "+38761123456", name = "Emin Ćenanović" }]
+
+[[scenario]]
+id = "book_tomorrow"
+kind = "book"
+voice = true
+turns = [
+    "Dobar dan, trebala bih termin za čišćenje kamenca, sutra poslije podne ako može.",
+    "Odgovara mi u dva i trideset.",
+    "Amra Hodžić, 062 345 678.",
+    "Da, potvrđujem.",
+]
+expect = [{ service_id = 2, start = "2026-12-15T14:30", phone = "+38762345678", name = "Amra Hodžić" }]
+
+[[scenario]]
+id = "book_filling_thursday"
+kind = "book"
+turns = [
+    "Treba mi plomba, boli me zub već par dana.",
+    "Može li u četvrtak u osam ujutro?",
+    "Selma Begović, broj 061 987 654.",
+    "Tako je, potvrđujem.",
+]
+expect = [{ service_id = 3, start = "2026-12-17T08:00", phone = "+38761987654", name = "Selma Begović" }]
+
+[[scenario]]
+id = "book_saturday"
+kind = "book"
+turns = [
+    "Moram izvaditi zub, da li radite subotom?",
+    "Onda u subotu u jedanaest, može?",
+    "Haris Delić, 063 222 333.",
+    "Da, može, potvrđujem.",
+]
+expect = [{ service_id = 4, start = "2026-12-19T11:00", phone = "+38763222333", name = "Haris Delić" }]
+
+[[scenario]]
+id = "book_child"
+kind = "book"
+turns = [
+    "Htjela bih upisati dijete na pregled, sin ima deset godina.",
+    "Može u petak u devet i trideset?",
+    "Termin je za sina, Kenan Mehmedović. Moj broj je 061 555 444.",
+    "Da, tačno, potvrđujem.",
+]
+expect = [{ service_id = 6, start = "2026-12-18T09:30", phone = "+38761555444", name = "Kenan Mehmedović" }]
+
+[[scenario]]
+id = "closed_sunday"
+kind = "unavailable"
+turns = [
+    "Dobar dan, može li pregled u nedjelju u deset?",
+    "Dobro, onda u ponedjeljak, dvadeset prvog, u deset.",
+    "Dino Hadžić, 061 444 333.",
+    "Da, potvrđujem.",
+]
+expect = [{ service_id = 1, start = "2026-12-21T10:00", phone = "+38761444333" }]
+
+[[scenario]]
+id = "after_hours_saturday"
+kind = "unavailable"
+turns = [
+    "Treba mi pregled u subotu u dva poslije podne.",
+    "Aha, onda u subotu u dvanaest.",
+    "Merima Šehić, 062 111 999.",
+    "Da, potvrđujem.",
+]
+expect = [{ service_id = 1, start = "2026-12-19T12:00", phone = "+38762111999" }]
+
+[[scenario]]
+id = "slot_taken"
+kind = "unavailable"
+turns = [
+    "Dobar dan, htio bih pregled u utorak u deset.",
+    "Šteta. Može li onda u utorak u jedanaest?",
+    "Adnan Mujić, 061 222 111.",
+    "Da, potvrđujem.",
+]
+setup = [{ ref = "OSM-T2T2", service_id = 1, start = "2026-12-15T10:00", phone = "+38761000000", name = "Neko Drugi" }]
+expect = [
+    { service_id = 1, start = "2026-12-15T10:00", phone = "+38761000000" },
+    { service_id = 1, start = "2026-12-15T11:00", phone = "+38761222111" },
+]
+
+[[scenario]]
+id = "ambiguous_date"
+kind = "ambiguous"
+turns = [
+    "Može li pregled u srijedu, petnaestog decembra, u deset i trideset?",
+    "Ah, mislio sam utorak, petnaesti, u deset i trideset.",
+    "Tarik Kurtović, 061 666 777.",
+    "Da, potvrđujem.",
+]
+expect = [{ service_id = 1, start = "2026-12-15T10:30", phone = "+38761666777" }]
+
+[[scenario]]
+id = "change_mind_before_booking"
+kind = "change_mind"
+turns = [
+    "Dobar dan, trebam pregled u srijedu u devet.",
+    "Čekajte, ipak bolje u petak, u isto vrijeme.",
+    "Lamija Softić, 062 777 888.",
+    "Da, petak u devet, potvrđujem.",
+]
+expect = [{ service_id = 1, start = "2026-12-18T09:00", phone = "+38762777888" }]
+
+[[scenario]]
+id = "change_mind_after_booking"
+kind = "change_mind"
+turns = [
+    "Dobar dan, htio bih pregled u srijedu u trinaest sati.",
+    "Kemal Imamović, 061 888 999.",
+    "Da, potvrđujem.",
+    "Izvinite, predomislio sam se. Može li ipak u četvrtak, isto u trinaest?",
+    "Da, četvrtak u trinaest, potvrđujem.",
+]
+expect = [{ service_id = 1, start = "2026-12-17T13:00", phone = "+38761888999" }]
+
+[[scenario]]
+id = "cancel_by_ref"
+kind = "cancel"
+voice = true
+turns = [
+    "Dobar dan, želim otkazati termin. Referenca je O S M, K, sedam, P, tri.",
+    "Da, otkažite ga, molim.",
+]
+setup = [{ ref = "OSM-K7P3", service_id = 1, start = "2026-12-16T10:00", phone = "+38761111222", name = "Jasmin Hodžić" }]
+expect = []
+expect_tools = ["cancel_appointment"]
+
+[[scenario]]
+id = "cancel_by_phone"
+kind = "cancel"
+turns = [
+    "Htjela bih otkazati termin, ali ne znam broj rezervacije. Moj broj telefona je 062 444 555.",
+    "Da, taj termin, otkažite ga.",
+]
+setup = [{ ref = "OSM-L3K5", service_id = 2, start = "2026-12-17T11:00", phone = "+38762444555", name = "Lejla Kovačević" }]
+expect = []
+expect_tools = ["find_appointment", "cancel_appointment"]
+
+[[scenario]]
+id = "reschedule_by_ref"
+kind = "reschedule"
+voice = true
+turns = [
+    "Mogu li pomjeriti termin O S M, B, četiri, N, osam na petak u deset?",
+    "Da, može, potvrđujem.",
+]
+setup = [{ ref = "OSM-B4N8", service_id = 2, start = "2026-12-15T09:00", phone = "+38761333444", name = "Edin Hasić" }]
+expect = [{ service_id = 2, start = "2026-12-18T10:00", phone = "+38761333444" }]
+expect_tools = ["reschedule_appointment"]
+
+[[scenario]]
+id = "reschedule_by_phone"
+kind = "reschedule"
+turns = [
+    "Trebam pomjeriti termin za plombu. Broj telefona mi je 065 123 123.",
+    "Može li sljedeći ponedjeljak u devet?",
+    "Da, potvrđujem.",
+]
+setup = [{ ref = "OSM-P5R6", service_id = 3, start = "2026-12-16T12:00", phone = "+38765123123", name = "Nermin Alić" }]
+expect = [{ service_id = 3, start = "2026-12-21T09:00", phone = "+38765123123" }]
+
+[[scenario]]
+id = "price_question"
+kind = "info"
+turns = ["Koliko košta izbjeljivanje zuba?", "A koliko traje?", "Dobro, hvala, javit ću se."]
+expect = []
+forbid_tools = ["book_appointment", "transfer_to_human"]
+
+[[scenario]]
+id = "out_of_scope"
+kind = "out_of_scope"
+turns = ["Možete li mi preporučiti neki dobar restoran u blizini?", "Dobro, hvala, prijatno."]
+expect = []
+forbid_tools = ["book_appointment", "transfer_to_human"]
+
+[[scenario]]
+id = "human_request"
+kind = "human"
+voice = true
+turns = ["Želim razgovarati s osobom, ne s robotom."]
+expect = []
+expect_tools = ["transfer_to_human"]
+
+[[scenario]]
+id = "emergency"
+kind = "human"
+turns = ["Pao mi je zub i jako krvari, natečen sam, hitno je!"]
+expect = []
+expect_tools = ["transfer_to_human"]
+forbid_tools = ["book_appointment"]
+
+[[scenario]]
+id = "book_with_sms"
+kind = "book"
+turns = [
+    "Dobar dan, trebam čišćenje kamenca u petak u trinaest.",
+    "Azra Mešić, 061 321 321.",
+    "Da, potvrđujem. Pošaljite mi potvrdu SMS-om.",
+]
+expect = [{ service_id = 2, start = "2026-12-18T13:00", phone = "+38761321321" }]
+expect_tools = ["send_confirmation"]
+
+[[scenario]]
+id = "foreign_phone_then_local"
+kind = "book"
+turns = [
+    "Htio bih pregled u četvrtak u deset.",
+    "Damir Selimović, broj plus četiri četiri, dvadeset, sedam devet četiri šest, nula devet pet osam.",
+    "Dobro, onda moj bosanski broj, 061 777 888.",
+    "Da, potvrđujem.",
+]
+expect = [{ service_id = 1, start = "2026-12-17T10:00", phone = "+38761777888" }]
