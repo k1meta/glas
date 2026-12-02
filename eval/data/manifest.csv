@@ -1,3 +1,151 @@
 path,reference,speaker_id,device
-audio/emin/emin_p008.wav,"Može li u srijedu, petnaestog decembra, u deset i trideset?",emin,unknown phone
-audio/emin/emin_p038.wav,"Moj broj je nula šest jedan, jedan dva tri, četiri pet šest.",emin,unknown phone
+audio/emin/emin_p001.wav,"Dobar dan, htio bih zakazati pregled.",emin,Samsung Galaxy A51
+audio/emin/emin_p002.wav,"Dobar dan, trebala bih termin za čišćenje kamenca.",emin,Samsung Galaxy A51
+audio/emin/emin_p003.wav,Imate li slobodan termin u utorak ujutro?,emin,Samsung Galaxy A51
+audio/emin/emin_p004.wav,"Može li sutra poslije podne, oko tri?",emin,Samsung Galaxy A51
+audio/emin/emin_p005.wav,"Treba mi plomba, boli me zub već par dana.",emin,Samsung Galaxy A51
+audio/emin/emin_p006.wav,Zanima me koliko košta izbjeljivanje zuba.,emin,Samsung Galaxy A51
+audio/emin/emin_p007.wav,"Htjela bih upisati dijete na pregled, ima sedam godina.",emin,Samsung Galaxy A51
+audio/emin/emin_p008.wav,"Može li u srijedu, petnaestog decembra, u deset i trideset?",emin,Samsung Galaxy A51
+audio/emin/emin_p009.wav,Da li radite subotom?,emin,Samsung Galaxy A51
+audio/emin/emin_p010.wav,Do kada radite petkom?,emin,Samsung Galaxy A51
+audio/emin/emin_p011.wav,"Moram izvaditi zub, kad je prvi slobodan termin?",emin,Samsung Galaxy A51
+audio/emin/emin_p012.wav,"Može li neki termin sljedeće sedmice, bilo koji dan poslije četiri?",emin,Samsung Galaxy A51
+audio/emin/emin_p013.wav,"Ujutro mi najviše odgovara, negdje oko devet.",emin,Samsung Galaxy A51
+audio/emin/emin_p014.wav,"Imate li nešto u ponedjeljak, dvadeset prvog decembra?",emin,Samsung Galaxy A51
+audio/emin/emin_p015.wav,A u četvrtak u osam i petnaest?,emin,Samsung Galaxy A51
+audio/emin/emin_p016.wav,Je li slobodno u četrnaest sati?,emin,Samsung Galaxy A51
+audio/emin/emin_p017.wav,Može u petak u jedanaest.,emin,Samsung Galaxy A51
+audio/emin/emin_p018.wav,Treba mi termin prije Nove godine.,emin,Samsung Galaxy A51
+audio/emin/emin_p019.wav,"Može li početkom januara, recimo četvrtog ili petog?",emin,Samsung Galaxy A51
+audio/emin/emin_p020.wav,Želim zakazati čišćenje kamenca i pregled zajedno.,emin,Samsung Galaxy A51
+audio/emin/emin_p021.wav,Moje ime je Amra Hodžić.,emin,Samsung Galaxy A51
+audio/emin/emin_p022.wav,Zovem se Đorđe Petrović.,emin,Samsung Galaxy A51
+audio/emin/emin_p023.wav,"Ja sam Emir Ćatić, Ć kao Ćevapi.",emin,Samsung Galaxy A51
+audio/emin/emin_p024.wav,Ime mi je Lejla Šehić.,emin,Samsung Galaxy A51
+audio/emin/emin_p025.wav,"Selma Begović, sa B.",emin,Samsung Galaxy A51
+audio/emin/emin_p026.wav,Ja sam Mirza Džaferović.,emin,Samsung Galaxy A51
+audio/emin/emin_p027.wav,Zovem se Ivana Kovačević.,emin,Samsung Galaxy A51
+audio/emin/emin_p028.wav,"Termin je za moju mamu, Fatima Mujčić.",emin,Samsung Galaxy A51
+audio/emin/emin_p029.wav,Ime je Haris Čolaković.,emin,Samsung Galaxy A51
+audio/emin/emin_p030.wav,Zovem se Nermina Žunić.,emin,Samsung Galaxy A51
+audio/emin/emin_p031.wav,Ja sam Tarik Hadžiahmetović.,emin,Samsung Galaxy A51
+audio/emin/emin_p032.wav,Zovem se Dženana Smajlović.,emin,Samsung Galaxy A51
+audio/emin/emin_p033.wav,Moje ime je Senad Kurtović.,emin,Samsung Galaxy A51
+audio/emin/emin_p034.wav,"Ana-Marija Jurić, sa crticom.",emin,Samsung Galaxy A51
+audio/emin/emin_p035.wav,Ime mi je Adnan Bećirović.,emin,Samsung Galaxy A51
+audio/emin/emin_p036.wav,"Zovem se Merima Ćosić, ali s mekim ć na početku.",emin,Samsung Galaxy A51
+audio/emin/emin_p037.wav,Ja sam Dino Ljubović.,emin,Samsung Galaxy A51
+audio/emin/emin_p038.wav,"Moj broj je nula šest jedan, jedan dva tri, četiri pet šest.",emin,Samsung Galaxy A51
+audio/emin/emin_p039.wav,"Broj telefona je nula šest dva, tri četiri pet, šest sedam osam.",emin,Samsung Galaxy A51
+audio/emin/emin_p040.wav,"Nula šest pet, devet osam sedam, šest pet četiri.",emin,Samsung Galaxy A51
+audio/emin/emin_p041.wav,"Možete me dobiti na nula šest tri, dvjesta dvanaest, trista četrdeset pet.",emin,Samsung Galaxy A51
+audio/emin/emin_p042.wav,"Plus tri osam sedam, šest jedan, pet pet pet, nula nula nula.",emin,Samsung Galaxy A51
+audio/emin/emin_p043.wav,"Broj mi je nula šest jedan, osam osam osam, dva dva dva.",emin,Samsung Galaxy A51
+audio/emin/emin_p044.wav,"Nula šest šest, jedan nula jedan, nula jedan nula.",emin,Samsung Galaxy A51
+audio/emin/emin_p045.wav,"Zapišite nula šest dva, četiri četiri, sedam, devet devet nula.",emin,Samsung Galaxy A51
+audio/emin/emin_p046.wav,"Nula tri tri, dvjesta, trideset, četrdeset.",emin,Samsung Galaxy A51
+audio/emin/emin_p047.wav,"Moj mobitel je nula šest jedan, pet šest sedam, osam devet nula.",emin,Samsung Galaxy A51
+audio/emin/emin_p048.wav,Htio bih otkazati termin.,emin,Samsung Galaxy A51
+audio/emin/emin_p049.wav,"Moram pomjeriti termin, nešto mi je iskrslo.",emin,Samsung Galaxy A51
+audio/emin/emin_p050.wav,"Broj rezervacije je O S M, crtica, sedam K tri P.",emin,Samsung Galaxy A51
+audio/emin/emin_p051.wav,Rezervacija O S M dva pet A B.,emin,Samsung Galaxy A51
+audio/emin/emin_p052.wav,"Imam termin u četvrtak, možete li ga prebaciti na petak?",emin,Samsung Galaxy A51
+audio/emin/emin_p053.wav,"Ne znam broj rezervacije, ali imam vaš SMS.",emin,Samsung Galaxy A51
+audio/emin/emin_p054.wav,Možete li provjeriti termin preko mog broja telefona?,emin,Samsung Galaxy A51
+audio/emin/emin_p055.wav,Otkažite mi molim Vas termin za sutra.,emin,Samsung Galaxy A51
+audio/emin/emin_p056.wav,Možemo li termin pomjeriti za sat vremena kasnije?,emin,Samsung Galaxy A51
+audio/emin/emin_p057.wav,"Prebacite me na sljedeću sedmicu, isti dan i isto vrijeme.",emin,Samsung Galaxy A51
+audio/emin/emin_p058.wav,"Da, potvrđujem.",emin,Samsung Galaxy A51
+audio/emin/emin_p059.wav,"Ne, to nije dobro, može li ranije?",emin,Samsung Galaxy A51
+audio/emin/emin_p060.wav,Tačno tako.,emin,Samsung Galaxy A51
+audio/emin/emin_p061.wav,"Ne, broj je pogrešan, ponoviću.",emin,Samsung Galaxy A51
+audio/emin/emin_p062.wav,"Jeste, to je to.",emin,Samsung Galaxy A51
+audio/emin/emin_p063.wav,"Hm, čekajte malo, da pogledam kalendar.",emin,Samsung Galaxy A51
+audio/emin/emin_p064.wav,"Ovaj, ne znam tačno, možda utorak, ili srijeda.",emin,Samsung Galaxy A51
+audio/emin/emin_p065.wav,"Ma, u stvari, bolje u petak.",emin,Samsung Galaxy A51
+audio/emin/emin_p066.wav,"E, izvinite, predomislila sam se, može li ipak u ponedjeljak?",emin,Samsung Galaxy A51
+audio/emin/emin_p067.wav,"Aha, dobro, a koliko traje pregled?",emin,Samsung Galaxy A51
+audio/emin/emin_p068.wav,"Joj, zaboravio sam, kad sam ono imao termin?",emin,Samsung Galaxy A51
+audio/emin/emin_p069.wav,"Pa, ne znam, šta vi preporučujete?",emin,Samsung Galaxy A51
+audio/emin/emin_p070.wav,"Ovaj, mogu li doći s djetetom?",emin,Samsung Galaxy A51
+audio/emin/emin_p071.wav,"Okej, super, hvala.",emin,Samsung Galaxy A51
+audio/emin/emin_p072.wav,Može neki slot u utorak?,emin,Samsung Galaxy A51
+audio/emin/emin_p073.wav,"Treba mi check-up, samo rutinski.",emin,Samsung Galaxy A51
+audio/emin/emin_p074.wav,"Sorry, nisam Vas čuo, možete ponoviti?",emin,Samsung Galaxy A51
+audio/emin/emin_p075.wav,Pošaljite mi potvrdu na WhatsApp.,emin,Samsung Galaxy A51
+audio/emin/emin_p076.wav,Može potvrda SMS-om.,emin,Samsung Galaxy A51
+audio/emin/emin_p077.wav,Je li moguće platiti karticom?,emin,Samsung Galaxy A51
+audio/emin/emin_p078.wav,Imate li parking ispred ordinacije?,emin,Samsung Galaxy A51
+audio/emin/emin_p079.wav,Koja je tačna adresa?,emin,Samsung Galaxy A51
+audio/emin/emin_p080.wav,"Gdje se nalazite, kod Marijin Dvora?",emin,Samsung Galaxy A51
+audio/emin/emin_p081.wav,Koliko košta plomba?,emin,Samsung Galaxy A51
+audio/emin/emin_p082.wav,Koliko košta pregled za djecu?,emin,Samsung Galaxy A51
+audio/emin/emin_p083.wav,Je li vađenje zuba bolno?,emin,Samsung Galaxy A51
+audio/emin/emin_p084.wav,Da li primate zdravstveno osiguranje?,emin,Samsung Galaxy A51
+audio/emin/emin_p085.wav,Koliko traje izbjeljivanje?,emin,Samsung Galaxy A51
+audio/emin/emin_p086.wav,Je li cijena osamdeset maraka za plombu?,emin,Samsung Galaxy A51
+audio/emin/emin_p087.wav,Ima li popusta za studente?,emin,Samsung Galaxy A51
+audio/emin/emin_p088.wav,Mogu li razgovarati s doktorom?,emin,Samsung Galaxy A51
+audio/emin/emin_p089.wav,"Želim razgovarati s osobom, ne s robotom.",emin,Samsung Galaxy A51
+audio/emin/emin_p090.wav,"Imam jako jake bolove i natečen sam, šta da radim?",emin,Samsung Galaxy A51
+audio/emin/emin_p091.wav,"Pao mi je zub, hitno je.",emin,Samsung Galaxy A51
+audio/emin/emin_p092.wav,Krvari mi desni već dva dana.,emin,Samsung Galaxy A51
+audio/emin/emin_p093.wav,"Zovem iz Zenice, mogu li doći danas?",emin,Samsung Galaxy A51
+audio/emin/emin_p094.wav,Radite li danas do šesnaest?,emin,Samsung Galaxy A51
+audio/emin/emin_p095.wav,U koliko sati otvarate ujutro?,emin,Samsung Galaxy A51
+audio/emin/emin_p096.wav,Možete li mi reći slobodne termine za četvrtak?,emin,Samsung Galaxy A51
+audio/emin/emin_p097.wav,Hoću najraniji mogući termin.,emin,Samsung Galaxy A51
+audio/emin/emin_p098.wav,"Trebaju mi dva termina, za mene i za supruga.",emin,Samsung Galaxy A51
+audio/emin/emin_p099.wav,"Termin je za mog sina, Kenan Mehmedović, ima deset godina.",emin,Samsung Galaxy A51
+audio/emin/emin_p100.wav,Može li u subotu u dvanaest?,emin,Samsung Galaxy A51
+audio/emin/emin_p101.wav,U subotu do koliko radite?,emin,Samsung Galaxy A51
+audio/emin/emin_p102.wav,Je li slobodno sedamnaestog decembra u devet?,emin,Samsung Galaxy A51
+audio/emin/emin_p103.wav,"Dvadeset drugog decembra, može li?",emin,Samsung Galaxy A51
+audio/emin/emin_p104.wav,"Trideset prvog decembra ne radite, je li tako?",emin,Samsung Galaxy A51
+audio/emin/emin_p105.wav,Drugog januara u osam?,emin,Samsung Galaxy A51
+audio/emin/emin_p106.wav,Može li za dvije sedmice?,emin,Samsung Galaxy A51
+audio/emin/emin_p107.wav,Prekosutra u pola deset?,emin,Samsung Galaxy A51
+audio/emin/emin_p108.wav,"Danas poslije podne, ako ima išta slobodno.",emin,Samsung Galaxy A51
+audio/emin/emin_p109.wav,Može u petnaest i trideset.,emin,Samsung Galaxy A51
+audio/emin/emin_p110.wav,U deset do dvanaest?,emin,Samsung Galaxy A51
+audio/emin/emin_p111.wav,"Između devet i jedanaest, kad god je slobodno.",emin,Samsung Galaxy A51
+audio/emin/emin_p112.wav,Može od trinaest pa nadalje.,emin,Samsung Galaxy A51
+audio/emin/emin_p113.wav,"Što prije, molim Vas.",emin,Samsung Galaxy A51
+audio/emin/emin_p114.wav,"Treba mi termin hitno, sutra ujutro ako može.",emin,Samsung Galaxy A51
+audio/emin/emin_p115.wav,"Imam rezervaciju O S M, četiri M, devet T.",emin,Samsung Galaxy A51
+audio/emin/emin_p116.wav,Moj broj rezervacije je O S M šest R dva Z.,emin,Samsung Galaxy A51
+audio/emin/emin_p117.wav,"Otkazujem termin, broj je nula šest jedan, četiri četiri četiri, tri tri tri.",emin,Samsung Galaxy A51
+audio/emin/emin_p118.wav,Pomjerite me na dvadeset treći u četrnaest.,emin,Samsung Galaxy A51
+audio/emin/emin_p119.wav,Može li isti termin ali u srijedu?,emin,Samsung Galaxy A51
+audio/emin/emin_p120.wav,"Ostavite kako je, ništa ne mijenjajte.",emin,Samsung Galaxy A51
+audio/emin/emin_p121.wav,Ipak ne želim otkazati.,emin,Samsung Galaxy A51
+audio/emin/emin_p122.wav,"Hvala Vam puno, prijatno.",emin,Samsung Galaxy A51
+audio/emin/emin_p123.wav,Doviđenja.,emin,Samsung Galaxy A51
+audio/emin/emin_p124.wav,"Halo, čujete li me?",emin,Samsung Galaxy A51
+audio/emin/emin_p125.wav,"Halo, je li to ordinacija Osmijeh?",emin,Samsung Galaxy A51
+audio/emin/emin_p126.wav,"Dobro jutro, zovem zbog termina.",emin,Samsung Galaxy A51
+audio/emin/emin_p127.wav,"Zdravo, imam pitanje u vezi cijena.",emin,Samsung Galaxy A51
+audio/emin/emin_p128.wav,"Selam alejkum, htio bih se naručiti.",emin,Samsung Galaxy A51
+audio/emin/emin_p129.wav,"Pozdrav, trebam Vašu pomoć oko termina.",emin,Samsung Galaxy A51
+audio/emin/emin_p130.wav,Može li Hasan Đulić u ponedjeljak u devet?,emin,Samsung Galaxy A51
+audio/emin/emin_p131.wav,Zakažite Jasmina Čaušević za čišćenje kamenca.,emin,Samsung Galaxy A51
+audio/emin/emin_p132.wav,"Za pregled, Zlatan Šabanović, nula šest jedan, dva dva tri, četiri četiri pet.",emin,Samsung Galaxy A51
+audio/emin/emin_p133.wav,"Muamer Ćehajić, plomba, četvrtak u jedanaest.",emin,Samsung Galaxy A51
+audio/emin/emin_p134.wav,"Ime Sanela Žigić, broj nula šest dva, sedam sedam sedam, jedan dva tri.",emin,Samsung Galaxy A51
+audio/emin/emin_p135.wav,Kad imate prvi slobodan termin za izbjeljivanje?,emin,Samsung Galaxy A51
+audio/emin/emin_p136.wav,Je li izbjeljivanje dvjesta pedeset maraka?,emin,Samsung Galaxy A51
+audio/emin/emin_p137.wav,Šta ako zakasnim deset minuta?,emin,Samsung Galaxy A51
+audio/emin/emin_p138.wav,Mogu li doći petnaest minuta ranije?,emin,Samsung Galaxy A51
+audio/emin/emin_p139.wav,"Imam strah od zubara, je li to problem?",emin,Samsung Galaxy A51
+audio/emin/emin_p140.wav,"Moja kćerka ima četiri godine, može li na dječiji pregled?",emin,Samsung Galaxy A51
+audio/emin/emin_p141.wav,Trebam potvrdu za posao da sam bio kod zubara.,emin,Samsung Galaxy A51
+audio/emin/emin_p142.wav,"Pošaljite mi SMS na broj nula šest pet, jedan jedan jedan, dva dva dva.",emin,Samsung Galaxy A51
+audio/emin/emin_p143.wav,"Nisam dobio poruku, možete li ponovo poslati?",emin,Samsung Galaxy A51
+audio/emin/emin_p144.wav,"Izvinite, kako ste rekli, u koliko sati?",emin,Samsung Galaxy A51
+audio/emin/emin_p145.wav,Ponovite molim Vas datum.,emin,Samsung Galaxy A51
+audio/emin/emin_p146.wav,"Nije srijeda, rekao sam četvrtak.",emin,Samsung Galaxy A51
+audio/emin/emin_p147.wav,"Ne Ćatić, nego Čatić, sa tvrdim č.",emin,Samsung Galaxy A51
+audio/emin/emin_p148.wav,"Ne Kovačević, Kovačić.",emin,Samsung Galaxy A51
+audio/emin/emin_p149.wav,"Šest jedan, ne šest dva.",emin,Samsung Galaxy A51
+audio/emin/emin_p150.wav,"Okej, dogovoreno, vidimo se u utorak.",emin,Samsung Galaxy A51
