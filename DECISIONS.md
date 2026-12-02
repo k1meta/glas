@@ -127,3 +127,8 @@ A running log. Each entry: the decision, the alternatives, and why.
 
 ### One error-mapping helper for all providers
 - `provider_errors()` turns `ProviderTimeout` into 504 and `ProviderError` into 502 for both `/messages` and `/turns`. A provider that isn't configured is 503, checked per request through dependencies, so the app still starts without keys.
+
+### Phase 2 live check: ElevenLabs free plan needs a default voice
+- First real run (2026-12-02) with two of Emin's phone recordings (p008 date/time, p038 phone number). Scribe transcribed both exactly; first reply audio came after 3.4 s and 2.0 s. Local faster-whisper `small` got the gist but mangled words ("možali u sredu"), and its first call took ~100 s because it downloads the model.
+- A Voice Library voice returns `402 paid_plan_required` on the free plan; the app correctly maps it to 502. Built-in default voices work, so `.env.example` now says to pick one from "Default" voices.
+- Recordings stay local (`eval/data/audio/` is git-ignored) until each speaker consents to publication.

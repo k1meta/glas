@@ -11,3 +11,6 @@ eval/results/
 *.md
 !README.md
 !DECISIONS.md
+
+# Recordings stay local unless the speaker consents to publication.
+eval/data/audio/
