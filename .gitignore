@@ -4,13 +4,13 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
-eval/results/
 /data/
 
-# Local-only notes; README and DECISIONS are the published markdown.
+# Local-only notes; README, DECISIONS and the generated REPORT are the published markdown.
 *.md
 !README.md
 !DECISIONS.md
+!REPORT.md
 
 # Recordings stay local unless the speaker consents to publication.
 eval/data/audio/
