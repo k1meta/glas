@@ -1,6 +1,6 @@
 [project]
 name = "glas"
-version = "0.1.0"
+version = "1.0.0"
 description = "Bosnian-language voice AI receptionist with a measured evaluation"
 requires-python = ">=3.12,<3.13"
 dependencies = [
