@@ -60,6 +60,14 @@ class Settings(BaseSettings):
     # that actually lowers WER.
     noise_provider: NoiseName = "passthrough"
 
+    # Booking confirmations. No key = dry run (logged, not sent).
+    infobip_base_url: str | None = None  # xxxxx.api.infobip.com, from the portal homepage
+    infobip_api_key: SecretStr | None = None
+    infobip_sender: str | None = None  # unset = account default (trial: shared test sender)
+    # If set, only this number gets real messages; everyone else gets a dry run.
+    # A trial can only reach verified numbers anyway, and demo numbers may be real people's.
+    infobip_test_phone: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

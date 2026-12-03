@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import __version__
+from app import __version__, infobip
 from app import log as logctx
 from app.api.v1 import sessions, stream
 from app.config import Settings, get_settings
@@ -39,6 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.stt = build_stt(settings)
     app.state.tts = build_tts(settings)
     app.state.noise = build_noise(settings)
+    infobip.configure(settings)
     # Local models load before the app serves traffic, not on the first caller.
     if hasattr(app.state.stt, "warm_up"):
         t0 = time.perf_counter()
@@ -47,7 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "stt_warm_up provider=%s ms=%d", app.state.stt.name, (time.perf_counter() - t0) * 1000
         )
     log.info(
-        "startup env=%s version=%s llm=%s stt=%s tts=%s noise=%s auth=%s",
+        "startup env=%s version=%s llm=%s stt=%s tts=%s noise=%s auth=%s infobip=%s",
         settings.app_env,
         app.version,
         settings.llm_provider,
@@ -55,9 +56,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.tts_provider,
         settings.noise_provider,
         "on" if settings.api_key else "off",
+        "live" if settings.infobip_api_key else "dry_run",
     )
     yield
     # Providers holding an HTTP connection pool close it here.
+    await infobip.close()
     for provider in (app.state.stt, app.state.tts):
         if hasattr(provider, "aclose"):
             await provider.aclose()

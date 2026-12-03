@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
+from app import infobip
 from app.agent.prompts import format_date_bs
 from app.db import TZ, Database, SlotTaken, fmt, free_slots, is_bookable, now_local
 from app.providers.base import ToolSpec
@@ -222,10 +223,8 @@ async def send_confirmation(db: Database, a: SendConfirmationArgs) -> Result:
     appt = await _get_booked(db, a.booking_ref)
     if "error" in appt:
         return appt
-    text = confirmation_text(appt)
-    # ponytail: dry-run only until Phase 6 wires the real Infobip client.
-    log.info("confirmation_dry_run channel=%s to=%s text=%r", a.channel, appt["phone"], text)
-    return {"status": "dry_run", "channel": a.channel, "to": appt["phone"], "text": text}
+    result = await infobip.send(a.channel, appt["phone"], confirmation_text(appt))
+    return {**result, "channel": a.channel, "to": appt["phone"]}
 
 
 async def transfer_to_human(db: Database, a: TransferToHumanArgs) -> Result:
