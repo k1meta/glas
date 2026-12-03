@@ -298,3 +298,23 @@ A running log. Each entry: the decision, the alternatives, and why.
 - **Lesson:** examples in tool descriptions are few-shot prompts. Use an example that can't collide with real data, or describe the format.
 - **Not judged yet:** in one voice run the agent offered "danas, u ponedjeljak, petnaestog decembra" when Monday is the 14th. Scenarios judge only the database, so a wrong spoken date that doesn't lead to a wrong booking passes.
 - `--only` now replaces just the re-run scenarios' rows in `agent.csv`, so a targeted re-run doesn't wipe the rest of the report.
+
+## Phase 6: Infobip confirmations
+
+### Plain httpx, SMS API v3
+- **Alternatives:** `infobip-api-python-sdk`.
+- **Why:** one endpoint (`POST /sms/3/messages`, `Authorization: App <key>`), the same choice and reasoning as the ElevenLabs provider: the request, timeout and error handling stay visible in one short module (`app/infobip.py`).
+- The base URL is account-specific (`xxxxx.api.infobip.com`, shown on the portal homepage); `https://` is added if missing.
+- `sender` is optional. Left unset, Infobip uses the account default; on a free trial that's the shared test sender. A dedicated alphanumeric sender for Bosnia costs a one-time €5 registration fee and isn't needed for a trial.
+
+### Dry run by default, real messages only to one number
+- Only the running app calls `infobip.configure()` at startup. Tests and the eval never do, so a key in `.env` can't make them send anything.
+- `INFOBIP_TEST_PHONE`: if set, only that number gets a real SMS and everyone else gets a dry run. Eval and demo phone numbers look real (061 123 456), and a real person could own them.
+- Free trial limits (checked 2026-12-03 in the portal and Infobip's free-trial docs): 14 days, 15 free SMS, messages only to **verified** numbers (the one verified at sign-up), sent from Infobip's shared test sender. When the free messages run out, the shared test sender is removed.
+
+### No retry on send
+- The brief asks for one retry on idempotent calls. Sending an SMS isn't idempotent: if a timeout hides a request that did reach Infobip, a retry texts the caller twice. A timeout returns "the message may not have been sent", and the agent tells the caller.
+- Every failure (HTTP error, `REJECTED`/`UNDELIVERABLE` status, timeout, connection error) becomes a tool error, never an exception, like every other tool.
+
+### WhatsApp: error, not a fake success
+- The account has no WhatsApp sender, and WhatsApp only lets a business message someone outside a 24-hour window with a pre-approved template. With Infobip configured, `channel="whatsapp"` returns an error that tells the agent to offer SMS, so it never claims a message that wasn't sent. Without Infobip, both channels are dry runs.
