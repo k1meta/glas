@@ -1,0 +1,72 @@
+# Minimal deployment. Secrets come from a Secret built from your .env, never committed:
+#   kubectl create secret generic glas-env --from-env-file=.env
+#   kubectl apply -f k8s/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: glas
+  labels:
+    app: glas
+spec:
+  # One replica: sessions live in process memory and bookings in a SQLite file. Scaling out
+  # needs Redis for sessions and a server database first.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: glas
+  template:
+    metadata:
+      labels:
+        app: glas
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000  # the image's `glas` user
+        fsGroup: 1000
+      containers:
+        - name: glas
+          image: glas:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: glas-env
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              # Noise suppressors run on CPU per utterance.
+              cpu: "2"
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        # Demo data: bookings reset when the pod is replaced. Use a PersistentVolumeClaim to
+        # keep them.
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: glas
+spec:
+  selector:
+    app: glas
+  ports:
+    - port: 80
+      targetPort: 8000
