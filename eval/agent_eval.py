@@ -22,6 +22,7 @@ import csv
 import json
 import re
 import sqlite3
+import sys
 import tempfile
 import tomllib
 from collections.abc import Iterator
@@ -272,6 +273,8 @@ def main() -> None:
     p.add_argument("--only", help="comma-separated scenario ids")
     p.add_argument("--noise", default="passthrough", choices=list(NOISE))
     args = p.parse_args()
+    # Windows pipes default to cp1252, which can't print names like "Ćenanović".
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     only = set(args.only.split(",")) if args.only else None
     asyncio.run(run(args.mode.split(","), args.runs, only, args.noise))
 
