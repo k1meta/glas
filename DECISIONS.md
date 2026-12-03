@@ -318,3 +318,20 @@ A running log. Each entry: the decision, the alternatives, and why.
 
 ### WhatsApp: error, not a fake success
 - The account has no WhatsApp sender, and WhatsApp only lets a business message someone outside a 24-hour window with a pre-approved template. With Infobip configured, `channel="whatsapp"` returns an error that tells the agent to offer SMS, so it never claims a message that wasn't sent. Without Infobip, both channels are dry runs.
+
+## 2026-12-03 — Phase 7: ship
+
+### README results are generated, not copied
+- **Alternatives:** copy the headline numbers into the README by hand.
+- **Why:** a re-run of the eval would leave hand-copied numbers stale, and the brief says every number must come from a script. `eval/make_report.py` fills the block between `<!-- results:start -->` and `<!-- results:end -->` in `README.md` from the same CSVs as `REPORT.md`; without the markers it leaves the README alone. The prose around the table has no numbers in it.
+
+### Voice-mode failures documented, not fixed
+- Two failures stay: STT mishearing a name that the scripted caller then confirms, and the agent once naming the wrong weekday. Fixing them (for example spelling names back letter by letter) means more prompt changes and another paid eval run. Both are listed under Limitations in `REPORT.md`, with the likely fix.
+
+### Kubernetes: one replica, emptyDir, secrets from `.env`
+- **Alternatives:** a PersistentVolumeClaim, more replicas, Helm.
+- **Why:** sessions are in memory and bookings in SQLite, so a second replica would split calls and data. `emptyDir` keeps the manifest portable for a demo (bookings reset when the pod is replaced; the comment says to swap in a PVC). Keys come from a Secret built with `kubectl create secret generic glas-env --from-env-file=.env`, so nothing secret is in the repo. Probes hit `/health`, and the pod runs as the image's non-root user.
+- Checked only that the YAML parses into a Deployment and a Service; no cluster was available here, so it hasn't been applied.
+
+### Jenkinsfile mirrors GitHub Actions
+- **Why:** the posting names Jenkins. The pipeline has the same two stages as `ci.yml`: lint and test inside the official uv image, then build the app image, start it on a random port and poll `/health`. GitHub Actions stays the CI that actually runs; the Jenkinsfile hasn't been run on a Jenkins server.
