@@ -4,7 +4,9 @@ A voice AI receptionist that speaks Bosnian, for a fictional Sarajevo dental cli
 
 The other half of the project is a **measured evaluation**: how well speech-to-text works on Bosnian phone-quality audio, whether noise suppression helps it, where the latency goes, and how often the agent gets a booking right. Open speech tooling and test data for Bosnian are thin, so every number below comes from a script in `eval/` that anyone can re-run.
 
-<!-- TODO: demo GIF / video of a booking call -->
+![A booking call in the browser demo, sped up 2x](docs/demo.gif)
+
+*A booking call in the browser demo (2x speed, no sound): the caller asks for a check-up tomorrow at 11, gives a name and phone number, confirms, and gets a booking reference. The tool calls and per-stage timings appear below the transcript.*
 
 ## Results
 
