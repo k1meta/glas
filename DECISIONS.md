@@ -288,3 +288,13 @@ A running log. Each entry: the decision, the alternatives, and why.
 - `eval/make_report.py` builds `REPORT.md` and the PNG charts from the CSVs only. Results and charts are committed under `eval/results/` so every number in the README can be traced to a row. Audio stays out of git.
 - Charts follow a validated categorical palette (one fixed color per suppressor, colorblind-checked), thin lines, direct labels next to a legend, and every chart has the same numbers as a table.
 - `uv run python -m eval.run_all` runs everything; `--skip-cloud` runs only the free, local parts.
+
+### Booking ref example removed from the tool schema (agent iteration 1)
+- **Symptom:** in the first full agent run (3 runs per scenario), `cancel_by_ref` failed 0/3. The caller spelled "O S M, K, sedam, P, tri" (OSM-K7P3), and Haiku read it back and called `cancel_appointment` with OSM-7K3P every time. It failed safely: the tool said the ref doesn't exist and the agent asked for the phone number instead.
+- **Cause:** the schema's description was "Booking reference, e.g. OSM-7K3P.", which is the same characters in a different order. The model wrote what was spelled in the order of the example it was shown. Every request carries the tool schemas, so an example works as part of the context, not as a comment.
+- **Alternatives:** a Bosnian system-prompt rule ("copy reference characters in the order spoken"), which adds tokens to every turn and leaves the misleading example in place; reading refs back character by character, which the agent already does and which didn't help, since it read back the wrong order.
+- **Fix:** no example, a format description instead ("OSM- and 4 letters/digits, copied in exactly the order the caller said them"), shared by the three tools that take a ref. No prompt rule was needed.
+- **Result** (`eval.agent_eval`, Haiku 5.5, 3 runs each): `cancel_by_ref` 0/3 → 3/3; text mode 60/63 → 63/63. Voice mode 14/15 → 13/15, and neither failure involves a ref: STT heard "Emin" as "Emil" and the scripted caller confirmed it (the same failure class as "Ćenanović" → "Džananović" in the first run, so still 1 wrong booking), and in one run the agent insisted on the phone number before a reschedule, which the scripted caller can't give.
+- **Lesson:** examples in tool descriptions are few-shot prompts. Use an example that can't collide with real data, or describe the format.
+- **Not judged yet:** in one voice run the agent offered "danas, u ponedjeljak, petnaestog decembra" when Monday is the 14th. Scenarios judge only the database, so a wrong spoken date that doesn't lead to a wrong booking passes.
+- `--only` now replaces just the re-run scenarios' rows in `agent.csv`, so a targeted re-run doesn't wipe the rest of the report.

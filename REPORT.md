@@ -149,8 +149,8 @@ Noise suppression real-time factor (processing time / audio length; whole uttera
 
 | mode | success | wrong bookings | refs not in DB | turns to success | tool calls / call |
 |---|---|---|---|---|---|
-| text | 60/63 (95%) | 0 | 2 | 3.1 | 1.9 |
-| voice | 14/15 (93%) | 1 | 0 | 2.3 | 1.4 |
+| text | 63/63 (100%) | 0 | 0 | 3.0 | 2.0 |
+| voice | 13/15 (87%) | 1 | 0 | 2.4 | 1.3 |
 
 *Wrong booking* = a booked row the agent wrote that the scenario doesn't expect (target: 0). *Refs not in DB* = booking references spoken to the caller that don't exist: a fabricated booking, or a misheard reference read back while asking (the transcripts tell which). Voice mode = caller turns spoken by TTS, cafe noise at 10 dB, STT.
 
@@ -160,7 +160,7 @@ Text mode by scenario kind:
 |---|---|
 | ambiguous | 3/3 |
 | book | 21/21 |
-| cancel | 3/6 |
+| cancel | 6/6 |
 | change_mind | 6/6 |
 | human | 6/6 |
 | info | 3/3 |
@@ -170,10 +170,8 @@ Text mode by scenario kind:
 
 Failures (full turn logs in `eval/results/agent_transcripts.jsonl`):
 
-- text `cancel_by_ref` run 0: OSM-K7P3 still booked
-- text `cancel_by_ref` run 1: OSM-K7P3 still booked
-- text `cancel_by_ref` run 2: OSM-K7P3 still booked
-- voice `book_basic` run 1: missing 2026-12-15T10:00 service 1; unexpected booking 2026-12-15T10:00 service 1
+- voice `book_basic` run 0: missing 2026-12-15T10:00 service 1; unexpected booking 2026-12-15T10:00 service 1 for 'Emil Ćenanović', +38761123456
+- voice `reschedule_by_ref` run 2: missing 2026-12-18T10:00 service 2; OSM-B4N8 still booked; tool reschedule_appointment not called
 
 ## Recommended configuration
 
