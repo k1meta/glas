@@ -184,6 +184,8 @@ Failures (full turn logs in `eval/results/agent_transcripts.jsonl`):
 - Read speech from a script, not spontaneous calls; real callers hesitate and interrupt more.
 - Noise is mixed in digitally (DEMAND), and the phone line is simulated; a real network adds packet loss and echo.
 - Agent scenarios are scripted (21 of them): the caller doesn't adapt to what the receptionist asks.
+- Known failure mode: STT mishears a name ("Emin" as "Emil"), the agent reads it back, and the scripted caller confirms blindly, so the booking has the wrong name. A real caller would correct it; the fix would be spelling names back letter by letter.
+- Scenarios judge the database, not the words: a wrong spoken date that doesn't lead to a wrong booking (one run said "Monday the 15th" when Monday is the 14th) passes.
 
 ## Data and licenses
 

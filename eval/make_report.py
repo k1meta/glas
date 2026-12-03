@@ -467,7 +467,73 @@ def limitations(asr: list[dict[str, str]], agent: list[dict[str, str]]) -> list[
         "network adds packet loss and echo.",
         f"- Agent scenarios are scripted ({len({r['scenario'] for r in agent})} of them): the "
         "caller doesn't adapt to what the receptionist asks.",
+        '- Known failure mode: STT mishears a name ("Emin" as "Emil"), the agent reads it '
+        "back, and the scripted caller confirms blindly, so the booking has the wrong name. A "
+        "real caller would correct it; the fix would be spelling names back letter by letter.",
+        "- Scenarios judge the database, not the words: a wrong spoken date that doesn't lead to "
+        'a wrong booking (one run said "Monday the 15th" when Monday is the 14th) passes.',
     ]
+
+
+# --- README headline ---------------------------------------------------------------------
+
+README = ROOT / "README.md"
+START, END = "<!-- results:start -->", "<!-- results:end -->"
+
+
+def readme_block(
+    asr: list[dict[str, str]],
+    matrix: dict[tuple[str, str], float],
+    lat: list[dict[str, str]],
+    agent: list[dict[str, str]],
+) -> list[str]:
+    """The README's headline table: a few numbers from the same CSVs as the report."""
+    rows: list[list[str]] = []
+    bs = where(asr, dataset="bs", language="bs", noise="passthrough")
+    clean = {stt: corpus(where(bs, stt=stt, condition="clean")) for stt in {r["stt"] for r in bs}}
+    if clean:
+        n_clips = len({r["path"] for r in bs})
+        cells = ", ".join(f"{stt} {pct(w)}" for stt, w in sorted(clean.items(), key=lambda x: x[1]))
+        rows.append([f"STT word error rate, clean Bosnian ({n_clips} clips)", cells])
+        best = min(clean, key=lambda s: clean[s] or 1.0)
+        tel = corpus(where(bs, stt=best, condition="tel"))
+        rows.append(
+            [f"Simulated phone line (8 kHz μ-law), {best}", f"{pct(clean[best])} → {pct(tel)}"]
+        )
+    if matrix:
+        (stt, noise), wer = min(matrix.items(), key=lambda kv: kv[1])
+        verdict = "none beat no suppression" if noise == "passthrough" else f"best: {noise}"
+        rows.append([
+            "Noise suppression (spectral, RNNoise, DeepFilterNet)",
+            f"{verdict} (lowest mean WER over {len(CONDITIONS)} conditions: "
+            f"{stt} + {noise}, {pct(wer)})",
+        ])  # fmt: skip
+        first = [float(r["first_audio_ms"]) for r in where(lat, stt=stt)]
+        if first:
+            rows.append([
+                f"Wait for first reply audio, {stt}", f"p50 {p(first, 50)}, p95 {p(first, 95)}"
+            ])  # fmt: skip
+    for mode in ("text", "voice"):
+        rs = where(agent, mode=mode)
+        if rs:
+            ok = sum(int(r["success"]) for r in rs)
+            wrong = sum(int(r["wrong_bookings"]) for r in rs)
+            rows.append(
+                [f"Agent task success, {mode} mode", f"{ok}/{len(rs)}, {wrong} wrong booking(s)"]
+            )
+    return [
+        table(["", "result"], rows),
+        "\nFull numbers, charts and method: [REPORT.md](REPORT.md).",
+    ]
+
+
+def splice(text: str, block: str) -> str:
+    """Replace what sits between the README markers; leave the text alone without them."""
+    head, start, rest = text.partition(START)
+    _, end, tail = rest.partition(END)
+    if not (start and end):
+        return text
+    return f"{head}{START}\n{block}\n{END}{tail}"
 
 
 def main() -> None:
@@ -496,6 +562,11 @@ def main() -> None:
     ]
     REPORT.write_text("\n".join(parts) + "\n", encoding="utf-8")
     print(f"wrote {REPORT.relative_to(ROOT)}")
+    readme = README.read_text(encoding="utf-8")
+    block = "\n".join(readme_block(asr, matrix, lat, agent))
+    if splice(readme, block) != readme:
+        README.write_text(splice(readme, block), encoding="utf-8")
+        print(f"updated {README.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
