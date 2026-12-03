@@ -10,7 +10,8 @@ The clock is pinned (see scenarios.toml) and each run gets a fresh DB. Every sce
 `--runs` times, since the LLM isn't deterministic.
 
 Writes eval/results/agent.csv (one row per run) and agent_transcripts.jsonl (every turn,
-for reading what failed). Both are overwritten each run.
+for reading what failed). A full run overwrites both; --only replaces just the rows of the
+scenarios (and modes) it re-runs.
 
 Run: uv run python -m eval.agent_eval [--runs 3] [--mode text,voice] [--only id,...]
 """
@@ -232,13 +233,27 @@ async def run(modes: list[str], runs: int, only: set[str] | None, noise_name: st
 
     RESULTS.mkdir(exist_ok=True)
     rows = [{**row, "llm": settings.llm_model} for row, _ in results]
-    with open(RESULTS / "agent.csv", "w", encoding="utf-8", newline="") as f:
+    records = [{**row, "log": log} for row, log in results]
+    old_rows: list[dict[str, Any]] = []
+    old_records: list[dict[str, Any]] = []
+    csv_path, jsonl_path = RESULTS / "agent.csv", RESULTS / "agent_transcripts.jsonl"
+    if only is not None and csv_path.exists() and jsonl_path.exists():
+        # --only re-runs a few scenarios and keeps every other result, so the report
+        # stays complete without paying for the whole eval again.
+        def kept(r: dict[str, Any]) -> bool:
+            return not (r["scenario"] in only and r["mode"] in modes)
+
+        with open(csv_path, encoding="utf-8", newline="") as f:
+            old_rows = [r for r in csv.DictReader(f) if kept(r)]
+        with open(jsonl_path, encoding="utf-8") as f:
+            old_records = [r for r in map(json.loads, f) if kept(r)]
+    with open(csv_path, "w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, list(rows[0]))
         writer.writeheader()
-        writer.writerows(rows)
-    with open(RESULTS / "agent_transcripts.jsonl", "w", encoding="utf-8") as f:
-        for row, log in results:
-            f.write(json.dumps({**row, "log": log}, ensure_ascii=False) + "\n")
+        writer.writerows(old_rows + rows)
+    with open(jsonl_path, "w", encoding="utf-8") as f:
+        for rec in old_records + records:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     for mode in ("text", "voice"):
         rs = [r for r in rows if r["mode"] == mode]
         if rs:

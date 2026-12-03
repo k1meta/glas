@@ -60,6 +60,16 @@ def _to_local(v: datetime) -> datetime:
 
 LocalDateTime = Annotated[datetime, AfterValidator(_to_local)]
 
+# No example ref here on purpose: with "e.g. OSM-7K3P" in the schema, Haiku rewrote the
+# spelled-out ref OSM-K7P3 as OSM-7K3P (the same characters in the example's order).
+BookingRef = Annotated[
+    str,
+    Field(
+        description="Booking reference: OSM- and 4 letters/digits, copied in exactly "
+        "the order the caller said them."
+    ),
+]
+
 
 class ListServicesArgs(Args):
     pass
@@ -85,16 +95,16 @@ class FindAppointmentArgs(Args):
 
 
 class CancelAppointmentArgs(Args):
-    booking_ref: str = Field(description="Booking reference, e.g. OSM-7K3P.")
+    booking_ref: BookingRef
 
 
 class RescheduleAppointmentArgs(Args):
-    booking_ref: str
+    booking_ref: BookingRef
     new_slot_start: LocalDateTime = Field(description="New slot start, YYYY-MM-DDTHH:MM.")
 
 
 class SendConfirmationArgs(Args):
-    booking_ref: str
+    booking_ref: BookingRef
     channel: Literal["sms", "whatsapp"]
 
 
