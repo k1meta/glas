@@ -15,6 +15,9 @@ __pycache__/
 # Recordings stay local unless the speaker consents to publication.
 eval/data/audio/
 
+# Console logs of eval runs; the results are the CSVs.
+eval/results/*.log
+
 # Downloaded by eval/fetch_data.py.
 eval/data/noise/
 eval/data/ood/
